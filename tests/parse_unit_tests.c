@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "../include/datetime.h"
+#include "calendar.h"
 #include "parse_unit_tests.h"
 #include "report.h"
 
@@ -21,12 +22,6 @@
  * wrong number can't be cut to a right one.
  */
 #define TEXT_SIZE 80
-
-/**
- * The first and the last year of the check that goes through every day.
- */
-#define FIRST_YEAR 1896
-#define LAST_YEAR 2104
 
 /**
  * What a result holds before each call. It is no date, so a call that writes shows.
@@ -215,27 +210,6 @@ static int check_lengths(void) {
 }
 
 /**
- * Give the length of a month between 1896 and 2104.
- *
- * @param int year
- *   The year.
- * @param int month
- *   The month, from 1 to 12.
- *
- * @return int
- *   The number of days.
- */
-static int count_days(int year, int month) {
-  const int lengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-  // In these years, 1900 and 2100 are the only fourth years without a February 29.
-  int is_leap = (year % 4 == 0 && year != 1900 && year != 2100);
-  if (month == 2 && is_leap == 1) {
-    return 29;
-  }
-  return lengths[month - 1];
-}
-
-/**
  * Read the days of one month, and the day after its last one.
  *
  * @param int year
@@ -248,7 +222,7 @@ static int count_days(int year, int month) {
  */
 static int check_month(int year, int month) {
   int wrong_count = 0;
-  int month_length = count_days(year, month);
+  int month_length = count_days_of_month(year, month);
   for (int day = 1; day <= month_length + 1; day++) {
     char text[TEXT_SIZE];
     int length = snprintf(text, sizeof(text), "%04d-%02d-%02dT12:34", year, month, day);
