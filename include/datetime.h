@@ -1,6 +1,12 @@
 /**
  * @file datetime.h
  * @brief Read a date and time, and count its days.
+ *
+ * @see https://www.iso.org/standard/70907.html
+ *   ISO 8601-1:2019, Date and time: Representations for information interchange,
+ *   Part 1: Basic rules.
+ * @see https://howardhinnant.github.io/date_algorithms.html
+ *   Howard Hinnant, chrono-Compatible Low-Level Date Algorithms.
  */
 #ifndef DATETIME_H
 #define DATETIME_H
@@ -72,7 +78,8 @@ enum datetime_status {
 
 /**
  * Read a date and time that is written as YYYY-MM-DDThh:mm, such as
- * "2026-12-23T09:05": the short form of ISO 8601.
+ * "2026-12-23T09:05": one form of ISO 8601, without seconds and without a time zone.
+ * RFC 3339 asks for both in section 5.6, so this is no timestamp of the internet.
  *
  * The text has 16 characters: digits, and "-", "T" and ":" in their places.
  * Nothing may stand before or after them. The years go from 0000 to 9999, and a
@@ -101,6 +108,8 @@ enum datetime_status datetime_parse(const char *text, size_t length, struct date
  * There is no time zone and no daylight saving time in it: each day has 24 hours, and
  * the same date and time gives the same number on every computer. So the difference of
  * two results is the time between them, in days.
+ *
+ * The whole days follow days_from_civil() of Howard Hinnant's algorithms.
  *
  * @param const struct datetime *datetime
  *   The date and time.

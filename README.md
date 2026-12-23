@@ -4,7 +4,9 @@
 |---|---|
 | ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libdatetime/actions/workflows/unit-tests.yml) |
 
-A small, safe C library that reads dates and times and counts the days between them. A wrong date is
+A small, safe C library that reads dates and times and counts the days between them. It reads one form
+of [ISO 8601](https://www.iso.org/standard/70907.html), and counts the days with
+[Howard Hinnant's algorithm](https://howardhinnant.github.io/date_algorithms.html). A wrong date is
 refused, and your program learns what is wrong with it.
 
 ## Features
@@ -19,6 +21,21 @@ refused, and your program learns what is wrong with it.
   day. It knows no time zone, so the same date gives the same number on every computer.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and doesn't look at the
   computer's clock, time zone or language.
+
+## Standards and papers
+
+| Source | What the library takes from it | Where |
+|---|---|---|
+| ISO 8601-1:2019, [Date and time: Representations for information interchange, Part 1: Basic rules](https://www.iso.org/standard/70907.html) | the form `2026-12-23T09:05` | `datetime_parse()` |
+| Howard Hinnant, [chrono-Compatible Low-Level Date Algorithms](https://howardhinnant.github.io/date_algorithms.html), `days_from_civil` | the days since 1970-01-01, in cycles of 400 years | `datetime_to_days()` |
+
+What is different:
+
+- **One form only:** ISO 8601 has many more, such as dates without hyphens, weeks and periods. The
+  library refuses all of them, and also `24:00` for the end of a day.
+- **No timestamp of the internet:** [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6) asks
+  for the seconds and the time zone, and this form has neither.
+- **The years 0000 to 9999:** Hinnant's algorithm goes further in both directions.
 
 ## Requirements
 
