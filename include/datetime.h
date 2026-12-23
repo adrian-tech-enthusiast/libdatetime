@@ -1,6 +1,6 @@
 /**
  * @file datetime.h
- * @brief Read a date and time.
+ * @brief Read a date and time, and count its days.
  */
 #ifndef DATETIME_H
 #define DATETIME_H
@@ -13,7 +13,7 @@
 struct datetime {
 
   /**
-   * The year, such as 2026.
+   * The year, from 0 to 9999.
    *
    * @var int year.
    */
@@ -93,5 +93,24 @@ enum datetime_status {
  *   no such day or time.
  */
 enum datetime_status datetime_parse(const char *text, size_t length, struct datetime *datetime_out);
+
+/**
+ * Count the days from 1970-01-01T00:00 to a date and time, with the time as a
+ * fraction of the day: 1970-01-02T06:00 gives 1.25, and 1969-12-31T12:00 gives -0.5.
+ *
+ * There is no time zone and no daylight saving time in it: each day has 24 hours, and
+ * the same date and time gives the same number on every computer. So the difference of
+ * two results is the time between them, in days.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time.
+ * @param double *days_out
+ *   Receives the days, on success only.
+ *
+ * @return int
+ *   0 on success. 1 when a pointer is NULL, or there is no such day or time: a number
+ *   is outside of the limits that struct datetime names.
+ */
+int datetime_to_days(const struct datetime *datetime, double *days_out);
 
 #endif // DATETIME_H
