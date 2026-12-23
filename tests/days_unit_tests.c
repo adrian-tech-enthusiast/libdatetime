@@ -1,9 +1,9 @@
 #include <limits.h>
 #include <stdio.h>
+#include <test.h>
 #include "../include/datetime.h"
 #include "calendar.h"
 #include "days_unit_tests.h"
-#include "report.h"
 
 /**
  * The function that these tests check.
@@ -123,13 +123,13 @@ static int check_rows(void) {
   int failures = 0;
   for (size_t i = 0; i < sizeof(days_rows) / sizeof(days_rows[0]); i++) {
     int is_right = gives_days(&days_rows[i].datetime, days_rows[i].days);
-    failures += report_check(SUBJECT, is_right, days_rows[i].name);
+    failures += unit_test_report(SUBJECT, is_right, days_rows[i].name);
   }
   for (size_t i = 0; i < sizeof(refused_rows) / sizeof(refused_rows[0]); i++) {
     double days = UNTOUCHED_DAYS;
     int status = datetime_to_days(&refused_rows[i].datetime, &days);
     int is_refused = (status == 1 && days == UNTOUCHED_DAYS);
-    failures += report_check(SUBJECT, is_refused, refused_rows[i].name);
+    failures += unit_test_report(SUBJECT, is_refused, refused_rows[i].name);
   }
   return failures;
 }
@@ -192,7 +192,7 @@ static int check_every_day(void) {
       expected += count_days_of_month(year, month);
     }
   }
-  return report_check(SUBJECT, (wrong_count == 0), "each day from 1896 to 2104 is one more than the day before");
+  return unit_test_report(SUBJECT, (wrong_count == 0), "each day from 1896 to 2104 is one more than the day before");
 }
 
 /**
@@ -213,7 +213,7 @@ static int check_every_minute(void) {
       wrong_count++;
     }
   }
-  return report_check(SUBJECT, (wrong_count == 0), "each minute is its part of the day, before 1970 too");
+  return unit_test_report(SUBJECT, (wrong_count == 0), "each minute is its part of the day, before 1970 too");
 }
 
 /**
@@ -226,9 +226,9 @@ static int check_missing_arguments(void) {
   const struct datetime datetime = {2026, 6, 15, 12, 30};
   double days = UNTOUCHED_DAYS;
   int status = datetime_to_days(NULL, &days);
-  int failures = report_check(SUBJECT, (status == 1 && days == UNTOUCHED_DAYS), "a NULL date");
+  int failures = unit_test_report(SUBJECT, (status == 1 && days == UNTOUCHED_DAYS), "a NULL date");
   status = datetime_to_days(&datetime, NULL);
-  failures += report_check(SUBJECT, (status == 1), "a NULL result");
+  failures += unit_test_report(SUBJECT, (status == 1), "a NULL result");
   return failures;
 }
 

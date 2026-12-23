@@ -2,10 +2,10 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <test.h>
 #include "../include/datetime.h"
 #include "calendar.h"
 #include "parse_unit_tests.h"
-#include "report.h"
 
 /**
  * The function that these tests check.
@@ -139,7 +139,7 @@ static int check_rows(void) {
     const struct parse_row *row = &parse_rows[i];
     size_t length = strlen(row->text);
     int is_right = gives(row->text, length, row->status, &row->expected);
-    failures += report_check(SUBJECT, is_right, row->name);
+    failures += unit_test_report(SUBJECT, is_right, row->name);
   }
   return failures;
 }
@@ -176,7 +176,7 @@ static int check_every_byte(void) {
       }
     }
   }
-  return report_check(SUBJECT, (wrong_count == 0), "each of the 256 bytes in each of the 16 places");
+  return unit_test_report(SUBJECT, (wrong_count == 0), "each of the 256 bytes in each of the 16 places");
 }
 
 /**
@@ -201,11 +201,11 @@ static int check_lengths(void) {
       wrong_count++;
     }
   }
-  int failures = report_check(SUBJECT, (wrong_count == 0), "only 16 characters are read, also out of a longer line");
+  int failures = unit_test_report(SUBJECT, (wrong_count == 0), "only 16 characters are read, also out of a longer line");
   int is_refused = gives("", 0, DATETIME_BAD_FORMAT, &untouched);
-  failures += report_check(SUBJECT, is_refused, "an empty text");
+  failures += unit_test_report(SUBJECT, is_refused, "an empty text");
   is_refused = gives(line, SIZE_MAX, DATETIME_BAD_FORMAT, &untouched);
-  failures += report_check(SUBJECT, is_refused, "the largest length");
+  failures += unit_test_report(SUBJECT, is_refused, "the largest length");
   return failures;
 }
 
@@ -254,7 +254,7 @@ static int check_every_day(void) {
       wrong_count += check_month(year, month);
     }
   }
-  return report_check(SUBJECT, (wrong_count == 0), "every day from 1896 to 2104, and none after a month's last one");
+  return unit_test_report(SUBJECT, (wrong_count == 0), "every day from 1896 to 2104, and none after a month's last one");
 }
 
 /**
@@ -265,9 +265,9 @@ static int check_every_day(void) {
  */
 static int check_missing_arguments(void) {
   int is_refused = gives(NULL, TEXT_LENGTH, DATETIME_BAD_FORMAT, &untouched);
-  int failures = report_check(SUBJECT, is_refused, "a NULL text");
+  int failures = unit_test_report(SUBJECT, is_refused, "a NULL text");
   enum datetime_status status = datetime_parse("2026-12-23T09:05", TEXT_LENGTH, NULL);
-  failures += report_check(SUBJECT, (status == DATETIME_BAD_FORMAT), "a NULL result");
+  failures += unit_test_report(SUBJECT, (status == DATETIME_BAD_FORMAT), "a NULL result");
   return failures;
 }
 
