@@ -19,6 +19,10 @@ refused, and your program learns what is wrong with it.
 - **Out of a longer line:** you give the length, so the text needs no zero byte at its end.
 - **Days as a number:** `datetime_to_days()` counts from 1970-01-01, with the time as a fraction of the
   day. It knows no time zone, so the same date gives the same number on every computer.
+- **Back again:** `datetime_from_days()` turns a number of days back into a date and time, rounded to
+  the nearest minute, so three days later is `datetime_to_days()`, `+ 3`, `datetime_from_days()`.
+- **As a text:** `datetime_format()` writes a date and time as `2026-12-23T09:05`, the form that
+  `datetime_parse()` reads.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and doesn't look at the
   computer's clock, time zone or language.
 
@@ -28,6 +32,7 @@ refused, and your program learns what is wrong with it.
 |---|---|---|
 | ISO 8601-1:2019, [Date and time: Representations for information interchange, Part 1: Basic rules](https://www.iso.org/standard/70907.html) | the form `2026-12-23T09:05` | `datetime_parse()` |
 | Howard Hinnant, [chrono-Compatible Low-Level Date Algorithms](https://howardhinnant.github.io/date_algorithms.html), `days_from_civil` | the days since 1970-01-01, in cycles of 400 years | `datetime_to_days()` |
+| Howard Hinnant, [chrono-Compatible Low-Level Date Algorithms](https://howardhinnant.github.io/date_algorithms.html), `civil_from_days` | a date from the days since 1970-01-01, in cycles of 400 years | `datetime_from_days()` |
 
 What is different:
 
@@ -111,6 +116,42 @@ It prints:
 
 With `2024-02-30T06:00` in it, the program says that there is no such day, and ends with an error.
 
+### Example: three days later
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <datetime.h>
+
+int main(void) {
+  struct datetime start = {2026, 2, 28, 9, 5};
+  double days = 0.0;
+  int status = datetime_to_days(&start, &days);
+  if (status != 0) {
+    return EXIT_FAILURE;
+  }
+  double later_days = days + 3.0;
+  struct datetime later;
+  status = datetime_from_days(later_days, &later);
+  if (status != 0) {
+    return EXIT_FAILURE;
+  }
+  char text[DATETIME_TEXT_SIZE];
+  status = datetime_format(&later, text, sizeof(text));
+  if (status != 0) {
+    return EXIT_FAILURE;
+  }
+  printf("Three days later: %s.\n", text);
+  return EXIT_SUCCESS;
+}
+```
+
+It prints:
+
+```text
+Three days later: 2026-03-03T09:05.
+```
+
 ### Compiling
 
 Save the example as `my_program.c`, and link it with the library:
@@ -127,6 +168,8 @@ Each function is described in [`include/datetime.h`](include/datetime.h):
 |---|---|
 | `datetime_parse()` | reads a date and time from a text, or says what is wrong with it |
 | `datetime_to_days()` | counts the days from 1970-01-01 to a date and time |
+| `datetime_from_days()` | turns days since 1970-01-01 back into a date and time |
+| `datetime_format()` | writes a date and time as a text that `datetime_parse()` reads |
 
 ## Contributing
 

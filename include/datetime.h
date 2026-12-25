@@ -77,6 +77,12 @@ enum datetime_status {
 };
 
 /**
+ * The bytes of a text written by datetime_format(): its 16 characters and a
+ * zero byte at its end.
+ */
+#define DATETIME_TEXT_SIZE 17
+
+/**
  * Read a date and time that is written as YYYY-MM-DDThh:mm, such as
  * "2026-12-23T09:05": one form of ISO 8601, without seconds and without a time zone.
  * RFC 3339 asks for both in section 5.6, so this is no timestamp of the internet.
@@ -121,5 +127,46 @@ enum datetime_status datetime_parse(const char *text, size_t length, struct date
  *   is outside of the limits that struct datetime names.
  */
 int datetime_to_days(const struct datetime *datetime, double *days_out);
+
+/**
+ * Turn days back into a date and time: the way back of datetime_to_days().
+ *
+ * The days are counted from 1970-01-01T00:00, with the time as a fraction of
+ * the day, and are rounded to the nearest minute, with a tie going to the
+ * later minute: a time that rounds up to 24:00 is 00:00 of the next day. The
+ * whole days follow civil_from_days() of Howard Hinnant's algorithms, in
+ * whole numbers.
+ *
+ * @param double days
+ *   The days since 1970-01-01T00:00.
+ * @param struct datetime *datetime_out
+ *   Receives the date and time, on success only.
+ *
+ * @return int
+ *   0 on success. 1 when a pointer is NULL, the number isn't finite, or it
+ *   rounds to a minute before 0000-01-01T00:00 or after 9999-12-31T23:59.
+ */
+int datetime_from_days(double days, struct datetime *datetime_out);
+
+/**
+ * Write a date and time as the text that datetime_parse() reads,
+ * "2026-12-23T09:05", with a zero byte at its end.
+ *
+ * The text is 16 characters, so the buffer needs DATETIME_TEXT_SIZE bytes.
+ * The buffer changes only on success.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time.
+ * @param char *text_out
+ *   Receives the text, on success only.
+ * @param size_t size
+ *   The number of bytes of room in text_out: at least DATETIME_TEXT_SIZE.
+ *
+ * @return int
+ *   0 on success. 1 when a pointer is NULL, size is smaller than
+ *   DATETIME_TEXT_SIZE, or there is no such day or time: a number is outside
+ *   of the limits that struct datetime names.
+ */
+int datetime_format(const struct datetime *datetime, char *text_out, size_t size);
 
 #endif // DATETIME_H
