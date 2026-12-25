@@ -4,7 +4,6 @@
 #include "../include/datetime.h"
 
 _Static_assert(INT_MAX >= 2147483647, "libdatetime needs an int of 32 bits: it counts the days of 10,000 years in one");
-_Static_assert(INT64_MAX >= 9223372036854775807LL, "libdatetime needs an int64_t of 64 bits: it counts the minutes of 10,000 years in one");
 
 /**
  * The form of a text. A 0 stands for any digit, and every other character for
@@ -66,7 +65,7 @@ static const char text_form[] = "0000-00-00T00:00";
 /**
  * The whole days of the first and the last day.
  */
-#define FIRST_DAY_DAYS -719528
+#define FIRST_DAY_DAYS (-719528)
 #define LAST_DAY_DAYS 2932896
 
 /**
@@ -244,7 +243,7 @@ static int count_whole_days(int year, int month, int day) {
  * @param int64_t value
  *   The number to divide.
  * @param int64_t divisor
- *   The number to divide by: not 0.
+ *   The number to divide by: above 0.
  *
  * @return int64_t
  *   The quotient, rounded down.
@@ -252,9 +251,7 @@ static int count_whole_days(int year, int month, int day) {
 static int64_t floor_divide(int64_t value, int64_t divisor) {
   int64_t quotient = value / divisor;
   int64_t remainder = value % divisor;
-  int is_negative_remainder = (remainder < 0);
-  int is_negative_divisor = (divisor < 0);
-  if (remainder != 0 && is_negative_remainder != is_negative_divisor) {
+  if (remainder < 0) {
     quotient--;
   }
   return quotient;
@@ -282,6 +279,8 @@ static struct datetime date_from_whole_days(int whole_days) {
   int64_t year_of_era = (day_of_era - day_of_era / DAYS_OF_FOUR_YEARS + day_of_era / DAYS_OF_A_CENTURY - day_of_era / LAST_DAY_OF_CYCLE) / DAYS_OF_A_YEAR;
   int64_t year = year_of_era + era * CYCLE_YEARS;
   int64_t day_of_year = day_of_era - (DAYS_OF_A_YEAR * year_of_era + year_of_era / 4 - year_of_era / 100);
+  // The way back of count_whole_days(): five months from March on have 153 days, and
+  // month 0 is March.
   int64_t month_prime = (5 * day_of_year + 2) / 153;
   int64_t day = day_of_year - (153 * month_prime + 2) / 5 + 1;
   int64_t month = month_prime + (month_prime < 10 ? 3 : -9);
@@ -384,10 +383,15 @@ int datetime_from_days(double days, struct datetime *datetime_out) {
   if (days < EARLIEST_DAYS || days > LATEST_DAYS) {
     return 1;
   }
-  // Round half up: adding half a minute and taking the floor sends a tie to
-  // the later minute, and a time that rounds to 24:00 to the next day.
+  // Round to the nearest minute. The part behind the whole minutes is compared, because
+  // adding 0.5 would send the number just below a half to the later minute too. A tie
+  // goes to the later minute, and a time that rounds to 24:00 to the next day.
   double minutes_real = days * MINUTES_PER_DAY;
-  double rounded_minutes = floor(minutes_real + 0.5);
+  double rounded_minutes = floor(minutes_real);
+  double part_of_minute = minutes_real - rounded_minutes;
+  if (part_of_minute >= 0.5) {
+    rounded_minutes += 1.0;
+  }
   int64_t total_minutes = (int64_t)rounded_minutes;
   if (minute_is_in_range(total_minutes) == 0) {
     return 1;

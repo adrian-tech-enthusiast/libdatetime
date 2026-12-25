@@ -60,6 +60,7 @@ static const struct from_days_row from_days_rows[] = {
     {2932896.0 + 1439.0 / 1440.0, {9999, 12, 31, 23, 59}, "the last minute"},
     {0.4 / 1440.0, {1970, 1, 1, 0, 0}, "less than half a minute stays"},
     {0.6 / 1440.0, {1970, 1, 1, 0, 1}, "more than half a minute goes up"},
+    {0.49999999999999994 / 1440.0, {1970, 1, 1, 0, 0}, "the number just below half a minute stays"},
     {0.5 / 1440.0, {1970, 1, 1, 0, 1}, "half a minute ties to the later minute"},
     {-0.4 / 1440.0, {1970, 1, 1, 0, 0}, "a fraction before 0 stays"},
     {-0.6 / 1440.0, {1969, 12, 31, 23, 59}, "more than half a minute before goes to the minute before"},
