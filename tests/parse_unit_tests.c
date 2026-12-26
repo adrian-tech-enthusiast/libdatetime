@@ -271,6 +271,94 @@ static int check_missing_arguments(void) {
   return failures;
 }
 
+/**
+ * Check an accepted copy: it has 16 bytes, and formatting gives them again.
+ *
+ * @param const char *text
+ *   The accepted copy, in a block of exactly length bytes.
+ * @param size_t length
+ *   How many bytes the copy has.
+ * @param const struct datetime *result
+ *   The date and time that datetime_parse() wrote.
+ *
+ * @return int
+ *   0 when the copy has 16 bytes and datetime_format() gives those 16 bytes
+ *   again, with a zero byte behind them; otherwise 1.
+ */
+static int check_accepted_copy(const char *text, size_t length, const struct datetime *result) {
+  // A right text has 16 bytes.
+  if (length != TEXT_LENGTH) {
+    return 1;
+  }
+  // '?' is in no right text, so a byte that datetime_format() skips shows.
+  char formatted[DATETIME_TEXT_SIZE];
+  memset(formatted, '?', sizeof(formatted));
+  int format_status = datetime_format(result, formatted, sizeof(formatted));
+  if (format_status != 0) {
+    return 1;
+  }
+  int bytes_match = (memcmp(formatted, text, TEXT_LENGTH) == 0);
+  if (bytes_match == 0) {
+    return 1;
+  }
+  return (formatted[TEXT_LENGTH] == '\0') ? 0 : 1;
+}
+
+/**
+ * Take one damaged copy, and check what datetime_parse() does with it.
+ *
+ * The answer has to be one of the three of enum datetime_status. An accepted
+ * copy has 16 bytes and writes the same 16 bytes again. A refused copy leaves
+ * the caller's date as it was: the header writes it on success only.
+ *
+ * @param const char *text
+ *   The damaged copy, in a block of exactly length bytes, with no zero byte
+ *   behind it. It may hold zero bytes inside.
+ * @param size_t length
+ *   How many bytes the copy has.
+ * @param void *context
+ *   Unused: unit_test_damaged_texts() was given NULL for it.
+ *
+ * @return int
+ *   0 when the copy is taken or refused as it should be; otherwise 1.
+ */
+static int check_damaged_copy(const char *text, size_t length, void *context) {
+  (void)context;
+  // The date starts untouched, so a refusal that writes shows.
+  struct datetime result = untouched;
+  enum datetime_status status = datetime_parse(text, length, &result);
+  // The answer is one of the three of the enum.
+  if (status < DATETIME_OK || status > DATETIME_BAD_VALUE) {
+    return 1;
+  }
+  if (status == DATETIME_OK) {
+    return check_accepted_copy(text, length, &result);
+  }
+  // A refusal leaves the caller's date as it was.
+  int is_untouched = are_equal(&result, &untouched);
+  if (is_untouched == 0) {
+    return 1;
+  }
+  return 0;
+}
+
+/**
+ * Give datetime_parse() every damaged copy of two texts.
+ *
+ * The texts are the last minute of a leap day, and the first day. Each copy
+ * comes in a block of exactly its size, so a read past its end is seen by the
+ * memory checks, and the text needs no zero byte at its end.
+ *
+ * @return int
+ *   The number of copies that were taken or refused wrong, as
+ *   unit_test_damaged_texts() counts them.
+ */
+static int check_damaged_copies(void) {
+  int failures = unit_test_damaged_texts("every damaged copy of 2028-02-29T23:59", "2028-02-29T23:59", TEXT_LENGTH, check_damaged_copy, NULL);
+  failures += unit_test_damaged_texts("every damaged copy of 0000-01-01T00:00", "0000-01-01T00:00", TEXT_LENGTH, check_damaged_copy, NULL);
+  return failures;
+}
+
 /** {@inheritdoc} */
 int run_parse_unit_tests(void) {
   int failures = check_rows();
@@ -278,5 +366,6 @@ int run_parse_unit_tests(void) {
   failures += check_lengths();
   failures += check_every_day();
   failures += check_missing_arguments();
+  failures += check_damaged_copies();
   return failures;
 }
