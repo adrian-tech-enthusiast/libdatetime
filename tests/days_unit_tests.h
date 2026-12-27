@@ -1,12 +1,15 @@
+/**
+ * @file days_unit_tests.h
+ * @brief The tests of a date and its days.
+ */
 #ifndef DAYS_UNIT_TESTS_H
 #define DAYS_UNIT_TESTS_H
 
 /**
- * Run the unit tests of datetime_to_days(): the numbers it gives, and the dates that
- * it refuses.
+ * Run them.
  *
  * @return int
- *   The number of checks that failed.
+ *   EXIT_SUCCESS when all of them pass, otherwise EXIT_FAILURE.
  */
 int run_days_unit_tests(void);
 

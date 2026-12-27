@@ -70,11 +70,15 @@ _Static_assert(sizeof(text_form) == DATETIME_TEXT_SIZE, "DATETIME_TEXT_SIZE has 
 #define CYCLE_YEARS 400
 #define CYCLE_DAYS 146097
 
+_Static_assert(LAST_DAY == FIRST_DAY + 25 * CYCLE_DAYS - 1, "the years 0000 to 9999 are 25 cycles");
+
 /**
  * The days from March 1 of the year -400 to 1970-01-01. The cycles are counted from there, one
  * before the year 0, so that no number of a cycle, a year or a day is below 0.
  */
 #define DAYS_BEFORE_1970 865565
+
+_Static_assert(DAYS_BEFORE_1970 == CYCLE_DAYS - (31 + 29) - FIRST_DAY, "January and February 0000 belong to the cycle before");
 
 /**
  * The days of four years without the leap day at their end, and of 100 years without the one that
@@ -83,6 +87,8 @@ _Static_assert(sizeof(text_form) == DATETIME_TEXT_SIZE, "DATETIME_TEXT_SIZE has 
 #define DAYS_OF_FOUR_YEARS 1460
 #define DAYS_OF_A_CENTURY 36524
 #define LAST_DAY_OF_CYCLE 146096
+
+_Static_assert(LAST_DAY_OF_CYCLE == CYCLE_DAYS - 1, "the days of a cycle are counted from 0");
 
 /**
  * Tell whether a character is one that the form has in its place.
@@ -505,9 +511,11 @@ int datetime_format(const struct datetime *datetime, char *text_out, size_t size
   if (datetime == NULL || text_out == NULL || size < DATETIME_TEXT_SIZE) {
     return 1;
   }
-  if (!is_real(datetime)) {
+  // The text may stand in the memory of the date, and its first bytes replace the numbers then.
+  struct datetime numbers = *datetime;
+  if (!is_real(&numbers)) {
     return 1;
   }
-  write_datetime(text_out, datetime);
+  write_datetime(text_out, &numbers);
   return 0;
 }

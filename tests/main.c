@@ -1,22 +1,29 @@
-#include <stdlib.h>
+/**
+ * @file main.c
+ * @brief The unit tests of libdatetime.
+ */
+
+#include <stddef.h>
+#include <test.h>
+#include "calendar_unit_tests.h"
+#include "damaged_text_unit_tests.h"
 #include "days_unit_tests.h"
-#include "format_unit_tests.h"
-#include "from_days_unit_tests.h"
-#include "parse_unit_tests.h"
+#include "refusal_unit_tests.h"
+#include "text_unit_tests.h"
 
 /**
- * Run every unit test.
+ * Run every group. A group that leaves an open file fails.
  *
  * @return int
- *   EXIT_SUCCESS when all of them pass; otherwise EXIT_FAILURE.
+ *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
  */
 int main(void) {
-  int failures = run_parse_unit_tests();
-  failures += run_days_unit_tests();
-  failures += run_from_days_unit_tests();
-  failures += run_format_unit_tests();
-  if (failures != 0) {
-    return EXIT_FAILURE;
-  }
-  return EXIT_SUCCESS;
+  static const struct unit_test_group groups[] = {
+    {"a date and its text", run_text_unit_tests},
+    {"a date and its days", run_days_unit_tests},
+    {"every day of 10,000 years", run_calendar_unit_tests},
+    {"what the functions refuse", run_refusal_unit_tests},
+    {"damaged texts", run_damaged_text_unit_tests},
+  };
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
 }

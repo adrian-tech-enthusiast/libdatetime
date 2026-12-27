@@ -18,13 +18,14 @@ refused, and your program learns what is wrong with it.
   program can tell its user which one it is.
 - **Out of a longer line:** you give the length, so the text needs no zero byte at its end.
 - **Days as a number:** `datetime_to_days()` counts from 1970-01-01, with the time as a fraction of the
-  day. It knows no time zone, so the same date gives the same number on every computer.
+  day. It knows no time zone, so the same date gives the same number wherever the computer is.
 - **Back again:** `datetime_from_days()` turns a number of days back into a date and time, rounded to
   the nearest minute, so three days later is `datetime_to_days()`, `+ 3`, `datetime_from_days()`.
 - **As a text:** `datetime_format()` writes a date and time as `2026-12-23T09:05`, the form that
   `datetime_parse()` reads.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and doesn't look at the
-  computer's clock, time zone or language.
+  computer's clock, time zone or language. It keeps nothing between two calls, so several threads can
+  use it at the same time.
 
 ## Standards and papers
 
@@ -66,9 +67,16 @@ These commands install version 1.1.1:
    ldconfig -p | grep libdatetime.so
    ```
 
-To put the library into your program instead, link `libdatetime.a` from the same release. To build
-both yourself, clone the repository, run `.github/build.sh`, and then `sudo .github/build.sh install`,
-which writes to `/usr/local`, or to the folder in `PREFIX`.
+To put the library into your program instead, link `libdatetime.a` from the same release:
+
+```bash
+gcc -o my_program my_program.c libdatetime.a -lm
+```
+
+To build both yourself, clone the repository, run `.github/build.sh`, and then
+`sudo .github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`. It
+compiles with `-ffp-contract=off`, so a number next to half a minute is rounded to the same minute
+with every instruction set of a 64-bit x86 machine.
 
 ## Usage
 
@@ -81,7 +89,10 @@ which writes to `/usr/local`, or to the folder in `PREFIX`.
 #include <datetime.h>
 
 /**
- * Reads a date and time, and counts its days. Gives 1 when it is wrong.
+ * Read a date and time, and count its days.
+ *
+ * @return int
+ *   0 on success; 1 when the text is wrong.
  */
 static int read_days(const char *text, double *days_out) {
   struct datetime datetime;
@@ -124,7 +135,7 @@ With `2024-02-30T06:00` in it, the program says that there is no such day, and e
 #include <datetime.h>
 
 int main(void) {
-  struct datetime start = {2026, 2, 28, 9, 5};
+  struct datetime start = {.year = 2026, .month = 2, .day = 28, .hour = 9, .minute = 5};
   double days = 0.0;
   int status = datetime_to_days(&start, &days);
   if (status != 0) {

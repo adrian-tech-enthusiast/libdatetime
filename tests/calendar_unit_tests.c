@@ -1,0 +1,209 @@
+/**
+ * @file calendar_unit_tests.c
+ * @brief The tests of every day of the years 0000 to 9999.
+ *
+ * The days are counted here from one to the next, in the way of a calendar on the wall: each month
+ * has its length, and the day after the last one of a month is the first one of the next.
+ */
+
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <test.h>
+#include "../include/datetime.h"
+#include "calendar_unit_tests.h"
+#include "test_dates.h"
+
+/**
+ * The days from 1970-01-01 to 0000-01-01.
+ */
+#define FIRST_DAY (-719528)
+
+/**
+ * The minutes of a day.
+ */
+#define MINUTES_PER_DAY 1440
+
+/**
+ * The length of a text, without the zero byte at its end.
+ */
+#define TEXT_LENGTH 16
+
+/**
+ * The room for a text that snprintf() writes: more than any int needs, so that a wrong number
+ * can't be cut to a right one.
+ */
+#define ROOM_SIZE 80
+
+/**
+ * How many days gave something wrong, for each function.
+ */
+struct wrong_counts {
+
+  /**
+   * The days that datetime_to_days() counted wrong.
+   *
+   * @var int to_days.
+   */
+  int to_days;
+
+  /**
+   * The days that datetime_from_days() turned into something else.
+   *
+   * @var int from_days.
+   */
+  int from_days;
+
+  /**
+   * The texts that datetime_format() wrote wrong.
+   *
+   * @var int format.
+   */
+  int format;
+
+  /**
+   * The texts that datetime_parse() read wrong.
+   *
+   * @var int parse.
+   */
+  int parse;
+
+  /**
+   * The days behind the end of a month that a function took.
+   *
+   * @var int behind_month.
+   */
+  int behind_month;
+};
+
+/**
+ * Count the days of a month.
+ *
+ * @param int year
+ *   The year, from 0 to 9999.
+ * @param int month
+ *   The month, from 1 to 12.
+ *
+ * @return int
+ *   The number of days.
+ */
+static int count_days_of_month(int year, int month) {
+  static const int lengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  int is_leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+  return (month == 2 && is_leap) ? 29 : lengths[month - 1];
+}
+
+/**
+ * Turn a date and time into its days, and back.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time.
+ * @param double expected
+ *   Its days, to the last bit.
+ * @param struct wrong_counts *wrong
+ *   Counts what is wrong.
+ */
+static void check_days(const struct datetime *datetime, double expected, struct wrong_counts *wrong) {
+  double days = 0.123;
+  int status = datetime_to_days(datetime, &days);
+  if (status != 0 || days != expected) {
+    wrong->to_days++;
+  }
+  struct datetime result = UNTOUCHED_DATE;
+  status = datetime_from_days(expected, &result);
+  if (status != 0 || !is_same_date(&result, datetime)) {
+    wrong->from_days++;
+  }
+}
+
+/**
+ * Turn a date and time into its text, and back.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time.
+ * @param struct wrong_counts *wrong
+ *   Counts what is wrong.
+ */
+static void check_text(const struct datetime *datetime, struct wrong_counts *wrong) {
+  char expected[ROOM_SIZE];
+  int length = snprintf(expected, sizeof(expected), "%04d-%02d-%02dT%02d:%02d", datetime->year, datetime->month, datetime->day, datetime->hour, datetime->minute);
+  char text[DATETIME_TEXT_SIZE] = "?";
+  int status = datetime_format(datetime, text, sizeof(text));
+  if (status != 0 || length != TEXT_LENGTH || memcmp(text, expected, sizeof(text)) != 0) {
+    wrong->format++;
+  }
+  struct datetime result = UNTOUCHED_DATE;
+  enum datetime_status parse_status = datetime_parse(expected, (size_t)length, &result);
+  if (parse_status != DATETIME_OK || !is_same_date(&result, datetime)) {
+    wrong->parse++;
+  }
+}
+
+/**
+ * Give the day behind the last one of a month to each function that takes a date.
+ *
+ * @param const struct datetime *datetime
+ *   The day, which doesn't exist.
+ * @param struct wrong_counts *wrong
+ *   Counts what is wrong.
+ */
+static void check_day_behind_month(const struct datetime *datetime, struct wrong_counts *wrong) {
+  char text[ROOM_SIZE];
+  int length = snprintf(text, sizeof(text), "%04d-%02d-%02dT12:34", datetime->year, datetime->month, datetime->day);
+  struct datetime result = UNTOUCHED_DATE;
+  enum datetime_status parse_status = datetime_parse(text, (size_t)length, &result);
+  double days = 0.0;
+  int days_status = datetime_to_days(datetime, &days);
+  int format_status = datetime_format(datetime, text, sizeof(text));
+  if (parse_status != DATETIME_BAD_VALUE || days_status != 1 || format_status != 1) {
+    wrong->behind_month++;
+  }
+}
+
+/**
+ * Go through the days of a month, each with a time of its own.
+ *
+ * @param int year
+ *   The year.
+ * @param int month
+ *   The month.
+ * @param int first_days
+ *   The days from 1970-01-01 to its first day.
+ * @param struct wrong_counts *wrong
+ *   Counts what is wrong.
+ *
+ * @return int
+ *   The days from 1970-01-01 to the first day of the next month.
+ */
+static int check_month(int year, int month, int first_days, struct wrong_counts *wrong) {
+  int month_length = count_days_of_month(year, month);
+  for (int day = 1; day <= month_length; day++) {
+    int whole_days = first_days + day - 1;
+    // 7 and 1440 have no common divisor, so 1440 days in a row have all the minutes of a day.
+    int minute_of_day = 7 * (whole_days - FIRST_DAY) % MINUTES_PER_DAY;
+    const struct datetime datetime = {year, month, day, minute_of_day / 60, minute_of_day % 60};
+    check_days(&datetime, whole_days + minute_of_day / 1440.0, wrong);
+    check_text(&datetime, wrong);
+  }
+  const struct datetime behind_month = {year, month, month_length + 1, 12, 34};
+  check_day_behind_month(&behind_month, wrong);
+  return first_days + month_length;
+}
+
+/** {@inheritdoc} */
+int run_calendar_unit_tests(void) {
+  struct wrong_counts wrong = {0, 0, 0, 0, 0};
+  int whole_days = FIRST_DAY;
+  for (int year = 0; year <= 9999; year++) {
+    for (int month = 1; month <= 12; month++) {
+      whole_days = check_month(year, month, whole_days, &wrong);
+    }
+  }
+  int failure_count = unit_test_report("datetime_to_days()", wrong.to_days == 0, "each day from 0000 to 9999 is one more than the day before");
+  failure_count += unit_test_report("datetime_from_days()", wrong.from_days == 0, "each day from 0000 to 9999 comes back with its minute");
+  failure_count += unit_test_report("datetime_format()", wrong.format == 0, "each day from 0000 to 9999 has its text");
+  failure_count += unit_test_report("datetime_parse()", wrong.parse == 0, "each day from 0000 to 9999 is read from its text");
+  failure_count += unit_test_report("the day after a month's last one", wrong.behind_month == 0, "is refused in each month");
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+}
