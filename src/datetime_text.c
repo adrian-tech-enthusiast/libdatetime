@@ -177,7 +177,7 @@ int datetime_format(const struct datetime *datetime, char *text_out, size_t size
   if (datetime == NULL || text_out == NULL || size < DATETIME_TEXT_SIZE) {
     return 1;
   }
-  // The text may stand in the memory of the date, and its first bytes replace the numbers then.
+  // The first bytes of a text in the memory of its date replace the numbers.
   struct datetime numbers = *datetime;
   if (!datetime_internal_is_real(&numbers)) {
     return 1;

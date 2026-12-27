@@ -218,10 +218,35 @@ static int check_next_minutes(void) {
   return failure_count;
 }
 
+/**
+ * Write the days of a date into the memory of the date.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_shared_memory(void) {
+  struct datetime apart = {.year = 2026, .month = 12, .day = 23, .hour = 9, .minute = 5};
+  double expected = UNTOUCHED_DAYS;
+  int status = datetime_to_days(&apart, &expected);
+  // The size of two dates is one of whole doubles too, and that of one date isn't.
+  void *memory = malloc(2 * sizeof(apart));
+  if (memory == NULL) {
+    return unit_test_report("datetime_to_days()", 0, "the memory for the test is there");
+  }
+  struct datetime *datetime = memory;
+  double *days = memory;
+  *datetime = apart;
+  status += datetime_to_days(datetime, days);
+  int is_right = status == 0 && *days == expected;
+  free(memory);
+  return unit_test_report("datetime_to_days()", is_right, "the days in the memory of the date");
+}
+
 /** {@inheritdoc} */
 int run_days_unit_tests(void) {
   int failure_count = check_known_days();
   failure_count += check_next_days();
   failure_count += check_next_minutes();
+  failure_count += check_shared_memory();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
