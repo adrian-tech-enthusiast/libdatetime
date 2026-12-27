@@ -1,6 +1,15 @@
 /**
  * @file datetime_days.c
  * @brief A date and time as days since 1970-01-01, and back.
+ *
+ * Each year begins in March here, so a February 29 is the last day of its year, and moves no other
+ * day of it. The calendar repeats after 400 years, which are one cycle. So a day is counted in
+ * three steps, and found again in the same three: its cycle, its year in the cycle, and its day in
+ * the year.
+ *
+ * No step loses a minute. The days and the minutes are counted in whole numbers, and only the
+ * result is a double. The next double is less than a thousandth of a second away in all the years
+ * from 0 to 9999, so the days are rounded back to the minute from which they came.
  */
 
 #include <limits.h>

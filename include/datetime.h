@@ -2,6 +2,9 @@
  * @file datetime.h
  * @brief Read and write a date and time, and turn it into days and back.
  *
+ * A program reads a date and time out of a text, counts with it as a number of days, turns the
+ * result back into a date and time, and writes that as a text.
+ *
  * The library keeps nothing between two calls, asks for no memory and prints nothing. So several
  * threads can use it at the same time.
  *

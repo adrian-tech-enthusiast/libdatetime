@@ -1,6 +1,8 @@
 /**
  * @file datetime_calendar.c
  * @brief Which days and times there are.
+ *
+ * Each function that gets a date and time asks here first, so the others count with real days only.
  */
 
 #include "datetime_calendar.h"

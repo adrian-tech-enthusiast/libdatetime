@@ -1,6 +1,9 @@
 /**
  * @file datetime_text.c
  * @brief A date and time as a text, and back.
+ *
+ * There is one form. A text is compared with it before a number is read, and is written by putting
+ * the numbers into it.
  */
 
 #include <string.h>

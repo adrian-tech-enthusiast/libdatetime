@@ -182,6 +182,26 @@ Each function is described in [`include/datetime.h`](include/datetime.h):
 | `datetime_from_days()` | turns days since 1970-01-01 back into a date and time |
 | `datetime_format()` | writes a date and time as a text that `datetime_parse()` reads |
 
+## How it is built
+
+The library has three parts, one file each in `src/`:
+
+| File | Its part |
+|---|---|
+| `datetime_calendar.c` | which days and times there are: the leap years, and the length of each month |
+| `datetime_text.c` | a date and time as a text, and back: `datetime_parse()` and `datetime_format()` |
+| `datetime_days.c` | a date and time as days since 1970-01-01, and back: `datetime_to_days()` and `datetime_from_days()` |
+
+This is the way of `datetime_parse()`:
+
+1. It compares each character of the text with the form `0000-00-00T00:00`, in which a 0 stands for
+   any digit.
+2. It reads the five numbers.
+3. It asks `datetime_calendar.c` whether there is such a day and such a time.
+
+`datetime_to_days()` and `datetime_format()` ask the same question before they use a date.
+`datetime_from_days()` needs no answer, because it makes the date itself.
+
 ## Contributing
 
 Bug reports and pull requests are welcome.
