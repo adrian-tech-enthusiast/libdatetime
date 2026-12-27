@@ -91,7 +91,7 @@ struct wrong_counts {
 static int count_days_of_month(int year, int month) {
   static const int lengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
   int is_leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-  return (month == 2 && is_leap) ? 29 : lengths[month - 1];
+  return (month == 2 && is_leap != 0) ? 29 : lengths[month - 1];
 }
 
 /**
