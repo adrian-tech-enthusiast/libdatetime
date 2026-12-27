@@ -1,0 +1,250 @@
+/**
+ * @file datetime_days.c
+ * @brief A date and time as days since 1970-01-01, and back.
+ *
+ * Each year begins in March here, so a February 29 is the last day of its year, and moves no other
+ * day of it. The calendar repeats after 400 years, which are one cycle. So a day is counted in
+ * three steps, and found again in the same three: its cycle, its year in the cycle, and its day in
+ * the year.
+ *
+ * No step loses a minute. The days and the minutes are counted in whole numbers, and only the
+ * result is a double. The next double is less than a thousandth of a second away in all the years
+ * from 0 to 9999, so the days are rounded back to the minute from which they came.
+ */
+
+#include <limits.h>
+#include <math.h>
+#include <stdint.h>
+#include "../include/datetime.h"
+#include "datetime_calendar.h"
+
+_Static_assert(INT_MAX >= 2147483647, "libdatetime needs an int of 32 bits: it counts the days of 10,000 years in one");
+
+/**
+ * The calendar repeats after 400 years, and these are their days.
+ */
+#define CYCLE_YEARS 400
+#define CYCLE_DAYS 146097
+
+/**
+ * The days from 1970-01-01 to the first day, 0000-01-01, and to the last one, 9999-12-31.
+ */
+#define FIRST_DAY (-719528)
+#define LAST_DAY 2932896
+
+_Static_assert(LAST_DAY == FIRST_DAY + 25 * CYCLE_DAYS - 1, "the years 0000 to 9999 are 25 cycles");
+
+/**
+ * The days from March 1 of the year -400 to 1970-01-01. The cycles are counted from there, one
+ * before the year 0, so that no number of a cycle, a year or a day is below 0.
+ */
+#define DAYS_BEFORE_1970 865565
+
+_Static_assert(DAYS_BEFORE_1970 == CYCLE_DAYS - (31 + 29) - FIRST_DAY, "January and February 0000 belong to the cycle before");
+
+/**
+ * The days of four years without the leap day at their end, and of 100 years without the one that
+ * only the last century of a cycle has; and the last day of a cycle, counted from 0.
+ */
+#define DAYS_OF_FOUR_YEARS 1460
+#define DAYS_OF_A_CENTURY 36524
+#define LAST_DAY_OF_CYCLE 146096
+
+_Static_assert(LAST_DAY_OF_CYCLE == CYCLE_DAYS - 1, "the days of a cycle are counted from 0");
+
+/**
+ * The number of minutes in an hour and in a day.
+ */
+#define MINUTES_PER_HOUR 60
+#define MINUTES_PER_DAY 1440
+
+/**
+ * Count the days of a year before one of its months.
+ *
+ * The five months from March to July have 153 days, and so have the five after them. The
+ * division spreads their 31 and 30 days as the calendar does.
+ *
+ * @param int march_month
+ *   The month: 0 is March, and 11 is February.
+ *
+ * @return int
+ *   The days.
+ */
+static int count_days_before_month(int march_month) {
+  return (153 * march_month + 2) / 5;
+}
+
+/**
+ * Count the days of a cycle before one of its years.
+ *
+ * @param int year_of_cycle
+ *   The year, from 0 to 399. It begins in March.
+ *
+ * @return int
+ *   The days, with the leap days of the years before.
+ */
+static int count_days_before_year(int year_of_cycle) {
+  return 365 * year_of_cycle + year_of_cycle / 4 - year_of_cycle / 100;
+}
+
+/**
+ * Count the whole days from 1970-01-01 to a day.
+ *
+ * This is days_from_civil() by Howard Hinnant, in whole numbers:
+ * https://howardhinnant.github.io/date_algorithms.html. It lets each year begin in
+ * March, so that a February 29 is the last day of its year.
+ *
+ * @param int year
+ *   The year, from 0 to 9999.
+ * @param int month
+ *   The month, from 1 to 12.
+ * @param int day
+ *   The day, from 1 to the length of the month.
+ *
+ * @return int
+ *   The days, negative before 1970-01-01.
+ */
+static int count_whole_days(int year, int month, int day) {
+  int march_year = year + CYCLE_YEARS;
+  int march_month = month - 3;
+  // January and February are the last two months of the year before.
+  if (month <= FEBRUARY) {
+    march_year--;
+    march_month += 12;
+  }
+  int cycle = march_year / CYCLE_YEARS;
+  int year_of_cycle = march_year % CYCLE_YEARS;
+  int day_of_year = count_days_before_month(march_month) + day - 1;
+  int day_of_cycle = count_days_before_year(year_of_cycle) + day_of_year;
+  return cycle * CYCLE_DAYS + day_of_cycle - DAYS_BEFORE_1970;
+}
+
+/**
+ * Find the year in which a day of a cycle is.
+ *
+ * Without the leap days before it, each year has 365 days. A year begins in March, so its leap day
+ * is its last one, and each division counts those that are over.
+ *
+ * @param int day_of_cycle
+ *   The day, from 0 to 146096.
+ *
+ * @return int
+ *   The year, from 0 to 399.
+ */
+static int find_year_of_cycle(int day_of_cycle) {
+  int leap_days = day_of_cycle / DAYS_OF_FOUR_YEARS - day_of_cycle / DAYS_OF_A_CENTURY + day_of_cycle / LAST_DAY_OF_CYCLE;
+  return (day_of_cycle - leap_days) / 365;
+}
+
+/**
+ * Turn whole days back into a date, at midnight: the way back of count_whole_days().
+ *
+ * This is civil_from_days() by Howard Hinnant, in whole numbers:
+ * https://howardhinnant.github.io/date_algorithms.html.
+ *
+ * @param int whole_days
+ *   The days from 1970-01-01, inside the range of struct datetime.
+ *
+ * @return struct datetime
+ *   The date, with hour and minute 0.
+ */
+static struct datetime date_from_whole_days(int whole_days) {
+  int total_days = whole_days + DAYS_BEFORE_1970;
+  int cycle = total_days / CYCLE_DAYS;
+  int day_of_cycle = total_days % CYCLE_DAYS;
+  int year_of_cycle = find_year_of_cycle(day_of_cycle);
+  int day_of_year = day_of_cycle - count_days_before_year(year_of_cycle);
+  // The way back of count_days_before_month().
+  int march_month = (5 * day_of_year + 2) / 153;
+  struct datetime date = {0, 0, 0, 0, 0};
+  date.year = (cycle - 1) * CYCLE_YEARS + year_of_cycle;
+  date.month = march_month + 3;
+  date.day = day_of_year - count_days_before_month(march_month) + 1;
+  // January and February are the last two months of the year before.
+  if (date.month > LAST_MONTH) {
+    date.year++;
+    date.month -= 12;
+  }
+  return date;
+}
+
+/**
+ * Turn days into minutes, rounded to the nearest one.
+ *
+ * @param double days
+ *   The days: any number, also NaN and infinity.
+ *
+ * @return double
+ *   The minutes, a whole number. A tie goes to the later minute. NaN and infinity stay no finite
+ *   number, and days whose minutes no double holds become infinity.
+ */
+static double round_to_minute(double days) {
+  double minutes = days * MINUTES_PER_DAY;
+  double whole_minutes = floor(minutes);
+  // The part behind the whole minutes is compared, because adding 0.5 would send the number just
+  // below a half to the later minute too.
+  double part_of_minute = minutes - whole_minutes;
+  return (part_of_minute >= 0.5) ? whole_minutes + 1.0 : whole_minutes;
+}
+
+/**
+ * Tell whether a minute is one of the years 0000 to 9999.
+ *
+ * @param double minutes
+ *   The minutes since 1970-01-01T00:00, also NaN and infinity.
+ *
+ * @return int
+ *   1 when it is from 0000-01-01T00:00 to 9999-12-31T23:59; otherwise 0.
+ */
+static int is_in_range(double minutes) {
+  double first_minute = (double)FIRST_DAY * MINUTES_PER_DAY;
+  double end_minute = (LAST_DAY + 1.0) * MINUTES_PER_DAY;
+  return minutes >= first_minute && minutes < end_minute;
+}
+
+/**
+ * Turn minutes into a date and time.
+ *
+ * @param double minutes
+ *   The minutes since 1970-01-01T00:00: a whole number inside the range.
+ *
+ * @return struct datetime
+ *   The date and time.
+ */
+static struct datetime split_minutes(double minutes) {
+  // Counted from the first day, no minute is below 0, and both divisions round down.
+  int64_t minute_count = (int64_t)minutes - (int64_t)FIRST_DAY * MINUTES_PER_DAY;
+  int day_count = (int)(minute_count / MINUTES_PER_DAY);
+  int minute_of_day = (int)(minute_count % MINUTES_PER_DAY);
+  struct datetime datetime = date_from_whole_days(FIRST_DAY + day_count);
+  datetime.hour = minute_of_day / MINUTES_PER_HOUR;
+  datetime.minute = minute_of_day % MINUTES_PER_HOUR;
+  return datetime;
+}
+
+/** {@inheritdoc} */
+int datetime_to_days(const struct datetime *datetime, double *days_out) {
+  if (datetime == NULL || days_out == NULL) {
+    return 1;
+  }
+  if (!datetime_internal_is_real(datetime)) {
+    return 1;
+  }
+  int whole_days = count_whole_days(datetime->year, datetime->month, datetime->day);
+  int minute_of_day = MINUTES_PER_HOUR * datetime->hour + datetime->minute;
+  *days_out = whole_days + (double)minute_of_day / MINUTES_PER_DAY;
+  return 0;
+}
+
+/** {@inheritdoc} */
+int datetime_from_days(double days, struct datetime *datetime_out) {
+  if (datetime_out == NULL) {
+    return 1;
+  }
+  double minutes = round_to_minute(days);
+  if (!is_in_range(minutes)) {
+    return 1;
+  }
+  *datetime_out = split_minutes(minutes);
+  return 0;
+}

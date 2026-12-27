@@ -2,10 +2,14 @@
  * @file datetime.h
  * @brief Read and write a date and time, and turn it into days and back.
  *
+ * A program reads a date and time out of a text, counts with it as a number of days, turns the
+ * result back into a date and time, and writes that as a text.
+ *
  * The library keeps nothing between two calls, asks for no memory and prints nothing. So several
  * threads can use it at the same time.
  *
- * A function that refuses a call writes nothing.
+ * A function that refuses a call writes nothing. The result may stand in the memory of the date or
+ * of the text that a function reads: it has read everything before it writes.
  *
  * @see https://www.iso.org/standard/70907.html
  *   ISO 8601-1:2019, Date and time: Representations for information interchange,
@@ -20,6 +24,11 @@
 
 /**
  * A date and time of the Gregorian calendar, without a time zone.
+ *
+ * It is the Gregorian calendar in all years, as in ISO 8601. History books use the Julian one for
+ * the days before 1582-10-15, and for later ones too in some countries. So the same three numbers
+ * can be another day there: from October 4 to October 15 of 1582, it is 11 days here, and it was
+ * one in Rome.
  */
 struct datetime {
 
@@ -103,7 +112,7 @@ enum datetime_status {
  * @param size_t length
  *   The length of the text.
  * @param struct datetime *datetime_out
- *   Receives the date and time, on success only. It may stand in the memory of the text.
+ *   Receives the date and time, on success only.
  *
  * @return enum datetime_status
  *   DATETIME_OK on success. DATETIME_BAD_FORMAT when the text has another form,
@@ -169,7 +178,7 @@ int datetime_from_days(double days, struct datetime *datetime_out);
  * @param const struct datetime *datetime
  *   The date and time.
  * @param char *text_out
- *   Receives the text, on success only. It may stand in the memory of the date and time.
+ *   Receives the text, on success only.
  * @param size_t size
  *   The number of bytes of room in text_out: at least DATETIME_TEXT_SIZE.
  *

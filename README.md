@@ -4,8 +4,8 @@
 |---|---|
 | ![C11](.github/language.svg) | [![coverage](.github/coverage.svg)](https://github.com/adrian-tech-enthusiast/libdatetime/actions/workflows/unit-tests.yml) |
 
-A small, safe C library that reads dates and times and counts the days between them. It reads one form
-of [ISO 8601](https://www.iso.org/standard/70907.html), and counts the days with
+A small, safe C library that reads dates and times and counts the days between them. It reads one
+form of [ISO 8601](https://www.iso.org/standard/70907.html), and counts the days with
 [Howard Hinnant's algorithm](https://howardhinnant.github.io/date_algorithms.html). A wrong date is
 refused, and your program learns what is wrong with it.
 
@@ -13,19 +13,20 @@ refused, and your program learns what is wrong with it.
 
 - **One form:** `datetime_parse()` reads `2026-12-23T09:05`, the short form of ISO 8601, and nothing
   else.
-- **Real days only:** February 30 is refused, and so is February 29 in a year that isn't a leap year.
+- **Real days only:** February 30 is refused, and so is February 29 in a year that isn't a leap
+  year.
 - **Two kinds of mistake:** a text of another form, and a day or time that doesn't exist. So your
   program can tell its user which one it is.
 - **Out of a longer line:** you give the length, so the text needs no zero byte at its end.
-- **Days as a number:** `datetime_to_days()` counts from 1970-01-01, with the time as a fraction of the
-  day. It knows no time zone, so the same date gives the same number wherever the computer is.
-- **Back again:** `datetime_from_days()` turns a number of days back into a date and time, rounded to
-  the nearest minute, so three days later is `datetime_to_days()`, `+ 3`, `datetime_from_days()`.
+- **Days as a number:** `datetime_to_days()` counts from 1970-01-01, with the time as a fraction of
+  the day. It knows no time zone, so the same date gives the same number wherever the computer is.
+- **Back again:** `datetime_from_days()` turns a number of days back into a date and time, rounded
+  to the nearest minute, so three days later is `datetime_to_days()`, `+ 3`, `datetime_from_days()`.
 - **As a text:** `datetime_format()` writes a date and time as `2026-12-23T09:05`, the form that
   `datetime_parse()` reads.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and doesn't look at the
-  computer's clock, time zone or language. It keeps nothing between two calls, so several threads can
-  use it at the same time.
+  computer's clock, time zone or language. It keeps nothing between two calls, so several threads
+  can use it at the same time.
 
 ## Standards and papers
 
@@ -39,9 +40,12 @@ What is different:
 
 - **One form only:** ISO 8601 has many more, such as dates without hyphens, weeks and periods. The
   library refuses all of them, and also `24:00` for the end of a day.
-- **No timestamp of the internet:** [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6) asks
-  for the seconds and the time zone, and this form has neither.
+- **No timestamp of the internet:**
+  [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6) asks for the seconds and the
+  time zone, and this form has neither.
 - **The years 0000 to 9999:** Hinnant's algorithm goes further in both directions.
+- **The Gregorian calendar in all years,** as in ISO 8601: a day before October 15, 1582 has another
+  date in most history books, because they use the Julian calendar for it.
 
 ## Requirements
 
@@ -49,8 +53,9 @@ You need a C compiler, such as `gcc` or `clang`. The library uses nothing but C'
 
 ## Installation
 
-The newest version is on the [releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases).
-These commands install version 1.2.0:
+The newest version is on the
+[releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases). These commands
+install version 1.2.0:
 
 1. Download the library and its header:
 
@@ -171,6 +176,10 @@ Save the example as `my_program.c`, and link it with the library:
 gcc -o my_program my_program.c -ldatetime
 ```
 
+A program that compares differences of days turns them into whole minutes first, with
+`lround(1440 * difference)`, because most times are no exact fraction of a day. `lround()` is a
+function of the mathematical library, so such a program needs `-lm` at the end of this command.
+
 ## API
 
 Each function is described in [`include/datetime.h`](include/datetime.h):
@@ -181,6 +190,26 @@ Each function is described in [`include/datetime.h`](include/datetime.h):
 | `datetime_to_days()` | counts the days from 1970-01-01 to a date and time |
 | `datetime_from_days()` | turns days since 1970-01-01 back into a date and time |
 | `datetime_format()` | writes a date and time as a text that `datetime_parse()` reads |
+
+## How it is built
+
+The library has three parts, one file each in `src/`:
+
+| File | Its part |
+|---|---|
+| `datetime_calendar.c` | which days and times there are: the leap years, and the length of each month |
+| `datetime_text.c` | a date and time as a text, and back: `datetime_parse()` and `datetime_format()` |
+| `datetime_days.c` | a date and time as days since 1970-01-01, and back: `datetime_to_days()` and `datetime_from_days()` |
+
+This is the way of `datetime_parse()`:
+
+1. It compares each character of the text with the form `0000-00-00T00:00`, in which a 0 stands for
+   any digit.
+2. It reads the five numbers.
+3. It asks `datetime_calendar.c` whether there is such a day and such a time.
+
+`datetime_to_days()` and `datetime_format()` ask the same question before they use a date.
+`datetime_from_days()` needs no answer, because it makes the date itself.
 
 ## Contributing
 
