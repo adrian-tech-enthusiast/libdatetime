@@ -1,6 +1,11 @@
 /**
  * @file datetime.h
- * @brief Read a date and time, and count its days.
+ * @brief Read and write a date and time, and turn it into days and back.
+ *
+ * The library keeps nothing between two calls, asks for no memory and prints nothing. So several
+ * threads can use it at the same time.
+ *
+ * A function that refuses a call writes nothing.
  *
  * @see https://www.iso.org/standard/70907.html
  *   ISO 8601-1:2019, Date and time: Representations for information interchange,
@@ -65,7 +70,7 @@ enum datetime_status {
   DATETIME_OK,
 
   /**
-   * A text of another form, such as "2026-1-5".
+   * A text of another form, such as "2026-1-5", or a NULL pointer.
    */
   DATETIME_BAD_FORMAT,
 
@@ -98,7 +103,7 @@ enum datetime_status {
  * @param size_t length
  *   The length of the text.
  * @param struct datetime *datetime_out
- *   Receives the date and time, on success only.
+ *   Receives the date and time, on success only. It may stand in the memory of the text.
  *
  * @return enum datetime_status
  *   DATETIME_OK on success. DATETIME_BAD_FORMAT when the text has another form,
@@ -113,7 +118,13 @@ enum datetime_status datetime_parse(const char *text, size_t length, struct date
  *
  * There is no time zone and no daylight saving time in it: each day has 24 hours, and
  * the same date and time gives the same number on every computer. So the difference of
- * two results is the time between them, in days.
+ * two results is the time between them, in days, and a later minute always gives a larger
+ * number.
+ *
+ * Most times are no exact fraction of a day, such as 00:10, and are rounded as every double
+ * is. So two differences of ten minutes can differ in their last digit. A program that compares
+ * differences turns them into whole minutes first, with lround(1440 * difference).
+ * datetime_from_days() gives the right minute back for every date and time.
  *
  * The whole days follow days_from_civil() of Howard Hinnant's algorithms.
  *
@@ -132,9 +143,11 @@ int datetime_to_days(const struct datetime *datetime, double *days_out);
  * Turn days back into a date and time: the way back of datetime_to_days().
  *
  * The days are counted from 1970-01-01T00:00, with the time as a fraction of
- * the day, and are rounded to the nearest minute, with a tie going to the
- * later minute: a time that rounds up to 24:00 is 00:00 of the next day. The
- * whole days follow civil_from_days() of Howard Hinnant's algorithms, in
+ * the day, and are rounded to the nearest minute: a time that rounds up to 24:00
+ * is 00:00 of the next day. A number in the middle of two minutes goes to the
+ * later one, and the nearest double below the middle can do so too.
+ *
+ * The whole days follow civil_from_days() of Howard Hinnant's algorithms, in
  * whole numbers.
  *
  * @param double days
@@ -153,12 +166,11 @@ int datetime_from_days(double days, struct datetime *datetime_out);
  * "2026-12-23T09:05", with a zero byte at its end.
  *
  * The text is 16 characters, so the buffer needs DATETIME_TEXT_SIZE bytes.
- * The buffer changes only on success.
  *
  * @param const struct datetime *datetime
  *   The date and time.
  * @param char *text_out
- *   Receives the text, on success only.
+ *   Receives the text, on success only. It may stand in the memory of the date and time.
  * @param size_t size
  *   The number of bytes of room in text_out: at least DATETIME_TEXT_SIZE.
  *

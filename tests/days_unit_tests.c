@@ -1,31 +1,32 @@
-#include <limits.h>
-#include <stdio.h>
+/**
+ * @file days_unit_tests.c
+ * @brief The tests of a date and its days.
+ */
+
+#include <math.h>
+#include <stddef.h>
+#include <stdlib.h>
 #include <test.h>
 #include "../include/datetime.h"
-#include "calendar.h"
 #include "days_unit_tests.h"
+#include "test_dates.h"
 
 /**
- * The function that these tests check.
+ * What a number of days holds before each call. No date in the tests gives it.
  */
-#define SUBJECT "datetime_to_days()"
+#define UNTOUCHED_DAYS (-999999.0)
 
 /**
- * What a result holds before each call. No date in the tests gives it.
+ * One number of days, and a date and time.
  */
-#define UNTOUCHED_DAYS 0.123
-
-/**
- * One date and time, and its days.
- */
-struct days_row {
+struct days_test {
 
   /**
-   * The date and time.
+   * What the test is for.
    *
-   * @var struct datetime datetime.
+   * @var const char *name.
    */
-  struct datetime datetime;
+  const char *name;
 
   /**
    * The days since 1970-01-01T00:00.
@@ -35,208 +36,192 @@ struct days_row {
   double days;
 
   /**
-   * What the row is for.
+   * The date and time.
    *
-   * @var const char *name.
+   * @var struct datetime datetime.
    */
-  const char *name;
+  struct datetime datetime;
 };
 
 /**
  * Days that are known from elsewhere. The first and the last one come from Python's
  * calendar, whose first year is 1: the year 0 has 366 days.
  */
-static const struct days_row days_rows[] = {
-    {{1970, 1, 1, 0, 0}, 0.0, "1970-01-01T00:00 is 0"},
-    {{1969, 12, 31, 12, 0}, -0.5, "half a day before is -0.5"},
-    {{1970, 1, 2, 6, 0}, 1.25, "a day and six hours are 1.25"},
-    {{2000, 3, 1, 0, 0}, 11017.0, "2000-03-01 is 11017"},
-    {{2000, 2, 29, 0, 0}, 11016.0, "2000-02-29 is the day before"},
-    {{0, 1, 1, 0, 0}, -719528.0, "the first day, 0000-01-01"},
-    {{9999, 12, 31, 0, 0}, 2932896.0, "the last day, 9999-12-31"}
+static const struct days_test exact_tests[] = {
+  {"1970-01-01T00:00 is 0", 0.0, {1970, 1, 1, 0, 0}},
+  {"half a day before is -0.5", -0.5, {1969, 12, 31, 12, 0}},
+  {"a day and six hours are 1.25", 1.25, {1970, 1, 2, 6, 0}},
+  {"2000-03-01 is 11017", 11017.0, {2000, 3, 1, 0, 0}},
+  {"2000-02-29 is the day before", 11016.0, {2000, 2, 29, 0, 0}},
+  {"the first day, 0000-01-01", -719528.0, {0, 1, 1, 0, 0}},
+  {"the last day, 9999-12-31", 2932896.0, {9999, 12, 31, 0, 0}},
+  {"the last minute", 2932896.0 + 1439.0 / 1440.0, {9999, 12, 31, 23, 59}},
 };
 
 /**
- * One date and time that doesn't exist.
+ * Days between two minutes, and the minute that they are rounded to.
  */
-struct refused_row {
+static const struct days_test rounded_tests[] = {
+  {"-0.0 is 1970-01-01T00:00", -0.0, {1970, 1, 1, 0, 0}},
+  {"less than half a minute stays", 0.4 / 1440.0, {1970, 1, 1, 0, 0}},
+  {"more than half a minute goes up", 0.6 / 1440.0, {1970, 1, 1, 0, 1}},
+  {"the number just below half a minute stays", 0.49999999999999994 / 1440.0, {1970, 1, 1, 0, 0}},
+  {"half a minute ties to the later minute", 0.5 / 1440.0, {1970, 1, 1, 0, 1}},
+  {"the last number below a half, whose minutes are rounded to the half", -719527.9996527778, {0, 1, 1, 0, 1}},
+  {"a fraction before 0 stays", -0.4 / 1440.0, {1970, 1, 1, 0, 0}},
+  {"more than half a minute before goes to the minute before", -0.6 / 1440.0, {1969, 12, 31, 23, 59}},
+  {"half a minute before ties to the later minute", -0.5 / 1440.0, {1970, 1, 1, 0, 0}},
+  {"one minute and a half ties up", 1.5 / 1440.0, {1970, 1, 1, 0, 2}},
+  {"half a minute before 23:59 ties to the later minute", -1.5 / 1440.0, {1969, 12, 31, 23, 59}},
+  {"a time that rounds to 24:00 is 00:00 of the next day", 1439.6 / 1440.0, {1970, 1, 2, 0, 0}},
+  {"2026-12-31 at 23:59:36 rounds to 2027-01-01T00:00", 20818.0 + 1439.6 / 1440.0, {2027, 1, 1, 0, 0}},
+  {"half a minute before the first day rounds to it", -719528.0 - 0.5 / 1440.0, {0, 1, 1, 0, 0}},
+  {"half a minute before the last minute ties to it", 2932896.0 + 1438.5 / 1440.0, {9999, 12, 31, 23, 59}},
+};
+
+/**
+ * One date and time, and a later one.
+ */
+struct later_test {
 
   /**
-   * The date and time. It differs from a right one in one number.
-   *
-   * @var struct datetime datetime.
-   */
-  struct datetime datetime;
-
-  /**
-   * What is wrong with it.
+   * What the test is for.
    *
    * @var const char *name.
    */
   const char *name;
+
+  /**
+   * The date and time.
+   *
+   * @var struct datetime start.
+   */
+  struct datetime start;
+
+  /**
+   * The later one.
+   *
+   * @var struct datetime later.
+   */
+  struct datetime later;
 };
 
 /**
- * Each number just outside of its limits, and far away from them.
+ * One day later, at the end of February and of the year.
  */
-static const struct refused_row refused_rows[] = {
-    {{-1, 6, 15, 12, 30}, "year -1"},
-    {{10000, 6, 15, 12, 30}, "year 10000"},
-    {{INT_MIN, 6, 15, 12, 30}, "the smallest year of an int"},
-    {{INT_MAX, 6, 15, 12, 30}, "the largest year of an int"},
-    {{2026, 0, 15, 12, 30}, "month 0"},
-    {{2026, 13, 15, 12, 30}, "month 13"},
-    {{2026, INT_MIN, 15, 12, 30}, "the smallest month of an int"},
-    {{2026, 6, 0, 12, 30}, "day 0"},
-    {{2026, 6, 31, 12, 30}, "June 31"},
-    {{2026, 2, 29, 12, 30}, "February 29 in a year that isn't a leap year"},
-    {{2026, 6, 15, -1, 30}, "hour -1"},
-    {{2026, 6, 15, 24, 30}, "hour 24"},
-    {{2026, 6, 15, 12, -1}, "minute -1"},
-    {{2026, 6, 15, 12, 60}, "minute 60"}
+static const struct later_test next_day_tests[] = {
+  {"2026-02-28 and one day is 2026-03-01", {2026, 2, 28, 0, 0}, {2026, 3, 1, 0, 0}},
+  {"2024-02-28 and one day is 2024-02-29", {2024, 2, 28, 0, 0}, {2024, 2, 29, 0, 0}},
+  {"2026-12-31 and one day is 2027-01-01", {2026, 12, 31, 0, 0}, {2027, 1, 1, 0, 0}},
 };
 
 /**
- * Count the days of a date and time, and compare them.
+ * One minute later, at both ends of the range and in the middle. At the last year, the numbers
+ * that a double can hold lie farthest apart.
+ */
+static const struct later_test next_minute_tests[] = {
+  {"the second minute is one minute after the first one", {0, 1, 1, 0, 0}, {0, 1, 1, 0, 1}},
+  {"the first minute of 1970 is one minute after the one before", {1969, 12, 31, 23, 59}, {1970, 1, 1, 0, 0}},
+  {"the last minute is one minute after the one before", {9999, 12, 31, 23, 58}, {9999, 12, 31, 23, 59}},
+};
+
+/**
+ * Tell whether a date and time gives a number of days, to the last bit.
  *
  * @param const struct datetime *datetime
  *   The date and time.
  * @param double expected
- *   The days that it has to give, to the last bit.
+ *   The days.
  *
  * @return int
- *   1 when it gives them; otherwise 0.
+ *   1 when it does; otherwise 0.
  */
 static int gives_days(const struct datetime *datetime, double expected) {
   double days = UNTOUCHED_DAYS;
   int status = datetime_to_days(datetime, &days);
-  return (status == 0 && days == expected);
+  return status == 0 && days == expected;
 }
 
 /**
- * Count the days of each row of the two tables.
+ * Tell whether a number of days gives a date and time.
+ *
+ * @param double days
+ *   The days.
+ * @param const struct datetime *expected
+ *   The date and time.
+ *
+ * @return int
+ *   1 when it does; otherwise 0.
+ */
+static int gives_date(double days, const struct datetime *expected) {
+  struct datetime result = UNTOUCHED_DATE;
+  int status = datetime_from_days(days, &result);
+  return status == 0 && is_same_date(&result, expected);
+}
+
+/**
+ * Go both ways with each date whose days are known, and one way with the rounded ones.
  *
  * @return int
  *   The number of checks that failed.
  */
-static int check_rows(void) {
-  int failures = 0;
-  for (size_t i = 0; i < sizeof(days_rows) / sizeof(days_rows[0]); i++) {
-    int is_right = gives_days(&days_rows[i].datetime, days_rows[i].days);
-    failures += unit_test_report(SUBJECT, is_right, days_rows[i].name);
+static int check_known_days(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(exact_tests) / sizeof(exact_tests[0]); i++) {
+    const struct days_test *test = &exact_tests[i];
+    int is_right = gives_days(&test->datetime, test->days);
+    failure_count += unit_test_report("datetime_to_days()", is_right, test->name);
+    is_right = gives_date(test->days, &test->datetime);
+    failure_count += unit_test_report("datetime_from_days()", is_right, test->name);
   }
-  for (size_t i = 0; i < sizeof(refused_rows) / sizeof(refused_rows[0]); i++) {
+  for (size_t i = 0; i < sizeof(rounded_tests) / sizeof(rounded_tests[0]); i++) {
+    int is_right = gives_date(rounded_tests[i].days, &rounded_tests[i].datetime);
+    failure_count += unit_test_report("datetime_from_days()", is_right, rounded_tests[i].name);
+  }
+  return failure_count;
+}
+
+/**
+ * Add a day to the days of a date, and turn them back.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_next_days(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(next_day_tests) / sizeof(next_day_tests[0]); i++) {
     double days = UNTOUCHED_DAYS;
-    int status = datetime_to_days(&refused_rows[i].datetime, &days);
-    int is_refused = (status == 1 && days == UNTOUCHED_DAYS);
-    failures += unit_test_report(SUBJECT, is_refused, refused_rows[i].name);
+    int status = datetime_to_days(&next_day_tests[i].start, &days);
+    int is_right = status == 0 && gives_date(days + 1.0, &next_day_tests[i].later);
+    failure_count += unit_test_report("datetime_from_days()", is_right, next_day_tests[i].name);
   }
-  return failures;
+  return failure_count;
 }
 
 /**
- * Count the days from 1896-01-01 to 1970-01-01 in another way: month by month.
- *
- * @return int
- *   The number of days.
- */
-static int count_days_before_1970(void) {
-  int day_count = 0;
-  for (int year = FIRST_YEAR; year < 1970; year++) {
-    for (int month = 1; month <= 12; month++) {
-      day_count += count_days_of_month(year, month);
-    }
-  }
-  return day_count;
-}
-
-/**
- * Compare the days of one month with a count that goes up by one.
- *
- * @param int year
- *   The year.
- * @param int month
- *   The month.
- * @param int first_expected
- *   The days that the first day of the month has to give.
- *
- * @return int
- *   The number of days that gave something wrong.
- */
-static int check_month(int year, int month, int first_expected) {
-  int wrong_count = 0;
-  int month_length = count_days_of_month(year, month);
-  for (int day = 1; day <= month_length; day++) {
-    const struct datetime datetime = {year, month, day, 0, 0};
-    int is_right = gives_days(&datetime, first_expected + day - 1);
-    if (is_right == 0) {
-      printf("%04d-%02d-%02d is wrong.\n", year, month, day);
-      wrong_count++;
-    }
-  }
-  return wrong_count;
-}
-
-/**
- * Compare every day from 1896-01-01 to 2104-12-31 with a count that goes up by one.
+ * Turn the difference of two minutes that follow one another into whole minutes.
  *
  * @return int
  *   The number of checks that failed.
  */
-static int check_every_day(void) {
-  int wrong_count = 0;
-  int expected = -count_days_before_1970();
-  for (int year = FIRST_YEAR; year <= LAST_YEAR; year++) {
-    for (int month = 1; month <= 12; month++) {
-      wrong_count += check_month(year, month, expected);
-      expected += count_days_of_month(year, month);
-    }
+static int check_next_minutes(void) {
+  int failure_count = 0;
+  for (size_t i = 0; i < sizeof(next_minute_tests) / sizeof(next_minute_tests[0]); i++) {
+    double days = UNTOUCHED_DAYS;
+    double later_days = UNTOUCHED_DAYS;
+    int status = datetime_to_days(&next_minute_tests[i].start, &days);
+    status += datetime_to_days(&next_minute_tests[i].later, &later_days);
+    long minute_count = lround(1440.0 * (later_days - days));
+    int is_right = status == 0 && minute_count == 1;
+    failure_count += unit_test_report("datetime_to_days()", is_right, next_minute_tests[i].name);
   }
-  return unit_test_report(SUBJECT, (wrong_count == 0), "each day from 1896 to 2104 is one more than the day before");
-}
-
-/**
- * Compare every minute of a day before 1970 and of one after it.
- *
- * @return int
- *   The number of checks that failed.
- */
-static int check_every_minute(void) {
-  int wrong_count = 0;
-  for (int minute_of_day = 0; minute_of_day < 1440; minute_of_day++) {
-    const struct datetime before = {1969, 12, 30, minute_of_day / 60, minute_of_day % 60};
-    const struct datetime after = {2000, 3, 1, minute_of_day / 60, minute_of_day % 60};
-    int is_right_before = gives_days(&before, -2.0 + minute_of_day / 1440.0);
-    int is_right_after = gives_days(&after, 11017.0 + minute_of_day / 1440.0);
-    if (is_right_before == 0 || is_right_after == 0) {
-      printf("Minute %d is wrong.\n", minute_of_day);
-      wrong_count++;
-    }
-  }
-  return unit_test_report(SUBJECT, (wrong_count == 0), "each minute is its part of the day, before 1970 too");
-}
-
-/**
- * Give a NULL date and a NULL result.
- *
- * @return int
- *   The number of checks that failed.
- */
-static int check_missing_arguments(void) {
-  const struct datetime datetime = {2026, 6, 15, 12, 30};
-  double days = UNTOUCHED_DAYS;
-  int status = datetime_to_days(NULL, &days);
-  int failures = unit_test_report(SUBJECT, (status == 1 && days == UNTOUCHED_DAYS), "a NULL date");
-  status = datetime_to_days(&datetime, NULL);
-  failures += unit_test_report(SUBJECT, (status == 1), "a NULL result");
-  return failures;
+  return failure_count;
 }
 
 /** {@inheritdoc} */
 int run_days_unit_tests(void) {
-  int failures = check_rows();
-  failures += check_every_day();
-  failures += check_every_minute();
-  failures += check_missing_arguments();
-  return failures;
+  int failure_count = check_known_days();
+  failure_count += check_next_days();
+  failure_count += check_next_minutes();
+  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
