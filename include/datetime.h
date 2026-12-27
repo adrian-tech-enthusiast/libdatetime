@@ -116,10 +116,9 @@ enum datetime_status datetime_parse(const char *text, size_t length, struct date
  * Count the days from 1970-01-01T00:00 to a date and time, with the time as a
  * fraction of the day: 1970-01-02T06:00 gives 1.25, and 1969-12-31T12:00 gives -0.5.
  *
- * There is no time zone and no daylight saving time in it: each day has 24 hours, and
- * the same date and time gives the same number on every computer. So the difference of
- * two results is the time between them, in days, and a later minute always gives a larger
- * number.
+ * There is no time zone and no daylight saving time in it: each day has 24 hours, and the same
+ * date and time gives the same number wherever the computer is. So the difference of two
+ * results is the time between them, in days, and a later minute always gives a larger number.
  *
  * Most times are no exact fraction of a day, such as 00:10, and are rounded as every double
  * is. So two differences of ten minutes can differ in their last digit. A program that compares

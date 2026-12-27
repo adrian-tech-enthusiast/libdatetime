@@ -18,7 +18,7 @@ refused, and your program learns what is wrong with it.
   program can tell its user which one it is.
 - **Out of a longer line:** you give the length, so the text needs no zero byte at its end.
 - **Days as a number:** `datetime_to_days()` counts from 1970-01-01, with the time as a fraction of the
-  day. It knows no time zone, so the same date gives the same number on every computer.
+  day. It knows no time zone, so the same date gives the same number wherever the computer is.
 - **Back again:** `datetime_from_days()` turns a number of days back into a date and time, rounded to
   the nearest minute, so three days later is `datetime_to_days()`, `+ 3`, `datetime_from_days()`.
 - **As a text:** `datetime_format()` writes a date and time as `2026-12-23T09:05`, the form that
@@ -75,8 +75,8 @@ gcc -o my_program my_program.c libdatetime.a -lm
 
 To build both yourself, clone the repository, run `.github/build.sh`, and then
 `sudo .github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`. It
-compiles with `-ffp-contract=off`, so a number next to half a minute is rounded to the same minute on
-every machine.
+compiles with `-ffp-contract=off`, so a number next to half a minute is rounded to the same minute
+with every instruction set of a 64-bit x86 machine.
 
 ## Usage
 
