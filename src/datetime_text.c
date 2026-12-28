@@ -110,12 +110,13 @@ static int read_number(const char *text, size_t start, size_t digit_count) {
  *   The numbers. There may be no such day or time.
  */
 static struct datetime read_datetime(const char *text) {
-  struct datetime datetime;
-  datetime.year = read_number(text, YEAR_START, YEAR_DIGITS);
-  datetime.month = read_number(text, MONTH_START, SHORT_DIGITS);
-  datetime.day = read_number(text, DAY_START, SHORT_DIGITS);
-  datetime.hour = read_number(text, HOUR_START, SHORT_DIGITS);
-  datetime.minute = read_number(text, MINUTE_START, SHORT_DIGITS);
+  struct datetime datetime = {
+    .year = read_number(text, YEAR_START, YEAR_DIGITS),
+    .month = read_number(text, MONTH_START, SHORT_DIGITS),
+    .day = read_number(text, DAY_START, SHORT_DIGITS),
+    .hour = read_number(text, HOUR_START, SHORT_DIGITS),
+    .minute = read_number(text, MINUTE_START, SHORT_DIGITS),
+  };
   return datetime;
 }
 

@@ -156,10 +156,11 @@ static struct datetime date_from_whole_days(int whole_days) {
   int day_of_year = day_of_cycle - count_days_before_year(year_of_cycle);
   // The way back of count_days_before_month().
   int march_month = (5 * day_of_year + 2) / 153;
-  struct datetime date = {0, 0, 0, 0, 0};
-  date.year = (cycle - 1) * CYCLE_YEARS + year_of_cycle;
-  date.month = march_month + 3;
-  date.day = day_of_year - count_days_before_month(march_month) + 1;
+  struct datetime date = {
+    .year = (cycle - 1) * CYCLE_YEARS + year_of_cycle,
+    .month = march_month + 3,
+    .day = day_of_year - count_days_before_month(march_month) + 1,
+  };
   // January and February are the last two months of the year before.
   if (date.month > LAST_MONTH) {
     date.year++;
