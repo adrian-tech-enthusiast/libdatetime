@@ -62,12 +62,12 @@ that uses libdatetime doesn't need it:
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases). These commands
-install version 1.2.3:
+install version 1.3.0:
 
 1. Download the library and its header:
 
    ```bash
-   VERSION=v1.2.3
+   VERSION=v1.3.0
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so -o /usr/local/lib/libdatetime.so
    sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libdatetime/$VERSION/include/datetime.h -o /usr/local/include/datetime.h
    ```
