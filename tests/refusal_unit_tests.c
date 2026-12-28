@@ -13,21 +13,6 @@
 #include "test_dates.h"
 
 /**
- * The length of a text, without the zero byte at its end.
- */
-#define TEXT_LENGTH 16
-
-/**
- * The room for a text: more than DATETIME_TEXT_SIZE, so that no size in the tests goes behind it.
- */
-#define ROOM_SIZE 32
-
-/**
- * What a number of days holds before each call.
- */
-#define UNTOUCHED_DAYS 0.123
-
-/**
  * A date and time that doesn't exist.
  */
 struct wrong_date {

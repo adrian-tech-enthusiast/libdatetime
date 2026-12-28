@@ -9,6 +9,22 @@
 #include "../include/datetime.h"
 
 /**
+ * The length of a text, without the zero byte at its end.
+ */
+#define TEXT_LENGTH 16
+
+/**
+ * The room for a text: more than DATETIME_TEXT_SIZE, so that a byte behind the text shows, and more
+ * than five numbers of any int need, so that snprintf() can't cut a wrong number to a right one.
+ */
+#define ROOM_SIZE 80
+
+/**
+ * What a number of days holds before each call. It is before the first day, so no date gives it.
+ */
+#define UNTOUCHED_DAYS (-999999.0)
+
+/**
  * What a result holds before each call. It is no date, so a call that writes shows.
  */
 #define UNTOUCHED_DATE {-1, -2, -3, -4, -5}

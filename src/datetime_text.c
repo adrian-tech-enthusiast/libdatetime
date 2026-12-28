@@ -179,7 +179,8 @@ int datetime_format(const struct datetime *datetime, char *text_out, size_t size
     return 1;
   }
 
-  // The first bytes of a text in the memory of its date replace the numbers.
+  // The text may stand in the memory of the date. So the date is copied before the first byte is
+  // written.
   struct datetime numbers = *datetime;
   if (!datetime_internal_is_real(&numbers)) {
     return 1;

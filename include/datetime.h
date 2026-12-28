@@ -130,8 +130,8 @@ enum datetime_status datetime_parse(const char *text, size_t length, struct date
  * date and time gives the same number wherever the computer is. So the difference of two
  * results is the time between them, in days, and a later minute always gives a larger number.
  *
- * Most times are no exact fraction of a day, such as 00:10, and are rounded as every double
- * is. So two differences of ten minutes can differ in their last digit. A program that compares
+ * Most times are no exact fraction of a day, such as 00:10. They are rounded once, to the nearest
+ * double. So two differences of ten minutes can differ in their last digit. A program that compares
  * differences turns them into whole minutes first, with lround(1440 * difference).
  * datetime_from_days() gives the right minute back for every date and time.
  *

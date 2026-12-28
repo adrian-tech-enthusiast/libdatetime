@@ -20,11 +20,6 @@
 #define SUBJECT "datetime_parse()"
 
 /**
- * The length of a right text.
- */
-#define TEXT_LENGTH 16
-
-/**
  * Tell whether datetime_parse() answers rightly about one byte in one place of a right text.
  *
  * A digit in the place of another one can make a day that doesn't exist, such as one in month
