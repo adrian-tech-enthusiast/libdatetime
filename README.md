@@ -51,6 +51,13 @@ What is different:
 
 You need a C compiler, such as `gcc` or `clang`. The library uses nothing but C's own library.
 
+The build also needs this one, which is only a header. `.github/build.sh` fetches it. A program
+that uses libdatetime doesn't need it:
+
+| Library | Version | What it does here |
+|---|---|---|
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.0.0) or later | tells whether a number is between two others |
+
 ## Installation
 
 The newest version is on the
