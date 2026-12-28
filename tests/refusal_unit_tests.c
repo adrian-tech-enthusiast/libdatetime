@@ -7,7 +7,6 @@
 #include <math.h>
 #include <stddef.h>
 #include <stdlib.h>
-#include <string.h>
 #include <test.h>
 #include "../include/datetime.h"
 #include "refusal_unit_tests.h"
