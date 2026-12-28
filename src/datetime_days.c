@@ -8,8 +8,9 @@
  * the year.
  *
  * No step loses a minute. The days and the minutes are counted in whole numbers, and only the
- * result is a double, which is rounded once. The next double is less than a thousandth of a second away in all the years
- * from 0 to 9999, so the days are rounded back to the minute from which they came.
+ * result is a double, which is rounded once. The next double is less than a thousandth of a second
+ * away in all the years from 0 to 9999, so the days are rounded back to the minute from which they
+ * came.
  */
 
 #include <limits.h>
