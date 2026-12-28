@@ -107,8 +107,9 @@ with every instruction set of a 64-bit x86 machine.
  *   0 on success; 1 when the text is wrong.
  */
 static int read_days(const char *text, double *days_out) {
+  size_t length = strlen(text);
   struct datetime datetime;
-  enum datetime_status status = datetime_parse(text, strlen(text), &datetime);
+  enum datetime_status status = datetime_parse(text, length, &datetime);
   if (status == DATETIME_BAD_FORMAT) {
     fprintf(stderr, "Error: write \"%s\" as 2026-12-23T09:05.\n", text);
     return 1;
