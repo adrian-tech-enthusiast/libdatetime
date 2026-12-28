@@ -5,6 +5,7 @@
  * Each function that gets a date and time asks here first, so the others count with real days only.
  */
 
+#include <num.h>
 #include "datetime_calendar.h"
 
 /**
@@ -57,23 +58,6 @@ static int get_month_length(int year, int month) {
 }
 
 /**
- * Tell whether a number is inside its limits.
- *
- * @param int number
- *   The number.
- * @param int first
- *   The smallest one that is allowed.
- * @param int last
- *   The largest one that is allowed.
- *
- * @return int
- *   1 when it is; otherwise 0.
- */
-static int is_between(int number, int first, int last) {
-  return number >= first && number <= last;
-}
-
-/**
  * Tell whether the calendar has a day.
  *
  * @param int year
@@ -87,11 +71,11 @@ static int is_between(int number, int first, int last) {
  *   1 when there is such a day from 0000-01-01 to 9999-12-31; otherwise 0.
  */
 static int is_real_day(int year, int month, int day) {
-  if (!is_between(year, 0, LAST_YEAR) || !is_between(month, 1, LAST_MONTH)) {
+  if (!num_is_int_between(year, 0, LAST_YEAR) || !num_is_int_between(month, 1, LAST_MONTH)) {
     return 0;
   }
   int month_length = get_month_length(year, month);
-  return is_between(day, 1, month_length);
+  return num_is_int_between(day, 1, month_length);
 }
 
 /** {@inheritdoc} */
@@ -99,5 +83,5 @@ int datetime_internal_is_real(const struct datetime *datetime) {
   if (!is_real_day(datetime->year, datetime->month, datetime->day)) {
     return 0;
   }
-  return is_between(datetime->hour, 0, LAST_HOUR) && is_between(datetime->minute, 0, LAST_MINUTE);
+  return num_is_int_between(datetime->hour, 0, LAST_HOUR) && num_is_int_between(datetime->minute, 0, LAST_MINUTE);
 }

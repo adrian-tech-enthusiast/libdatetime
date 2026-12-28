@@ -51,6 +51,11 @@ What is different:
 
 You need a C compiler, such as `gcc` or `clang`. The library uses nothing but C's own library.
 
+To build the library yourself, you also need
+[libnum](https://github.com/adrian-tech-enthusiast/libnum#installation)
+[1.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.0.0) or later. It is one
+header, and `.github/build.sh` fetches it. A program that uses the library needs nothing of it.
+
 ## Installation
 
 The newest version is on the
