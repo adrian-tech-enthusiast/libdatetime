@@ -56,18 +56,18 @@ that uses libdatetime doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.4.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.4.0) or later | tells whether a number is between two others |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.5.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.5.0) or later | tells whether a number is between two others |
 
 ## Installation
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases). These commands
-install version 1.2.2:
+install version 1.2.3:
 
 1. Download the library and its header:
 
    ```bash
-   VERSION=v1.2.2
+   VERSION=v1.2.3
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so -o /usr/local/lib/libdatetime.so
    sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libdatetime/$VERSION/include/datetime.h -o /usr/local/include/datetime.h
    ```
