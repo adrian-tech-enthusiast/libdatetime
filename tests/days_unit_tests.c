@@ -228,6 +228,7 @@ static int check_shared_memory(void) {
   struct datetime apart = {.year = 2026, .month = 12, .day = 23, .hour = 9, .minute = 5};
   double expected = UNTOUCHED_DAYS;
   int status = datetime_to_days(&apart, &expected);
+
   // The size of two dates is one of whole doubles too, and that of one date isn't.
   void *memory = malloc(2 * sizeof(apart));
   if (memory == NULL) {

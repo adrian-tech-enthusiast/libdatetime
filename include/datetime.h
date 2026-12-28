@@ -17,6 +17,7 @@
  * @see https://howardhinnant.github.io/date_algorithms.html
  *   Howard Hinnant, chrono-Compatible Low-Level Date Algorithms.
  */
+
 #ifndef DATETIME_H
 #define DATETIME_H
 
@@ -87,7 +88,7 @@ enum datetime_status {
    * A text of the right form for a day or a time that doesn't exist, such as
    * "2026-02-30T10:00".
    */
-  DATETIME_BAD_VALUE
+  DATETIME_BAD_VALUE,
 };
 
 /**

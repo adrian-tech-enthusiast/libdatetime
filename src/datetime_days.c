@@ -107,6 +107,7 @@ static int count_days_before_year(int year_of_cycle) {
 static int count_whole_days(int year, int month, int day) {
   int march_year = year + CYCLE_YEARS;
   int march_month = month - 3;
+
   // January and February are the last two months of the year before.
   if (month <= FEBRUARY) {
     march_year--;
@@ -154,6 +155,7 @@ static struct datetime date_from_whole_days(int whole_days) {
   int day_of_cycle = total_days % CYCLE_DAYS;
   int year_of_cycle = find_year_of_cycle(day_of_cycle);
   int day_of_year = day_of_cycle - count_days_before_year(year_of_cycle);
+
   // The way back of count_days_before_month().
   int march_month = (5 * day_of_year + 2) / 153;
   struct datetime date = {
@@ -161,6 +163,7 @@ static struct datetime date_from_whole_days(int whole_days) {
     .month = march_month + 3,
     .day = day_of_year - count_days_before_month(march_month) + 1,
   };
+
   // January and February are the last two months of the year before.
   if (date.month > LAST_MONTH) {
     date.year++;
@@ -182,6 +185,7 @@ static struct datetime date_from_whole_days(int whole_days) {
 static double round_to_minute(double days) {
   double minutes = days * MINUTES_PER_DAY;
   double whole_minutes = floor(minutes);
+
   // The part behind the whole minutes is compared, because adding 0.5 would send the number just
   // below a half to the later minute too.
   double part_of_minute = minutes - whole_minutes;

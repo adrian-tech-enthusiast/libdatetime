@@ -110,6 +110,7 @@ static int check_format(const struct text_test *test, size_t size) {
  */
 static int check_shared_memory(void) {
   const struct text_test *test = &text_tests[0];
+
   // The five numbers of a date have more bytes than its text.
   struct datetime datetime = test->datetime;
   char *text = (char *)&datetime;

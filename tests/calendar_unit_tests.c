@@ -180,6 +180,7 @@ static int check_month(int year, int month, int first_days, struct wrong_counts 
   int month_length = count_days_of_month(year, month);
   for (int day = 1; day <= month_length; day++) {
     int whole_days = first_days + day - 1;
+
     // 7 and 1440 have no common divisor, so 1440 days in a row have all the minutes of a day.
     int minute_of_day = 7 * (whole_days - FIRST_DAY) % MINUTES_PER_DAY;
     const struct datetime datetime = {year, month, day, minute_of_day / 60, minute_of_day % 60};
