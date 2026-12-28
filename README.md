@@ -85,7 +85,7 @@ To put the library into your program instead, link `libdatetime.a` from the same
 gcc -o my_program my_program.c libdatetime.a -lm
 ```
 
-To build both yourself, clone the repository, run `.github/build.sh`, and then
+To build the library yourself, clone the repository, run `.github/build.sh`, and then
 `sudo .github/build.sh install`, which writes to `/usr/local`, or to the folder in `PREFIX`. It
 compiles with `-ffp-contract=off`, so a number next to half a minute is rounded to the same minute
 with every instruction set of a 64-bit x86 machine.
