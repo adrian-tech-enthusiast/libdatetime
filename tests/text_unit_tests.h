@@ -2,6 +2,7 @@
  * @file text_unit_tests.h
  * @brief The tests of a date and its text.
  */
+
 #ifndef TEXT_UNIT_TESTS_H
 #define TEXT_UNIT_TESTS_H
 

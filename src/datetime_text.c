@@ -178,6 +178,7 @@ int datetime_format(const struct datetime *datetime, char *text_out, size_t size
   if (datetime == NULL || text_out == NULL || size < DATETIME_TEXT_SIZE) {
     return 1;
   }
+
   // The first bytes of a text in the memory of its date replace the numbers.
   struct datetime numbers = *datetime;
   if (!datetime_internal_is_real(&numbers)) {

@@ -40,6 +40,7 @@
  */
 static int is_byte_judged_rightly(size_t place, int byte) {
   const char right_text[] = "1111-11-11T11:11";
+
   // Exactly 16 bytes: a read after them is found by the sanitizers.
   char text[TEXT_LENGTH];
   memcpy(text, right_text, TEXT_LENGTH);

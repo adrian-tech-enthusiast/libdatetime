@@ -2,6 +2,7 @@
  * @file damaged_text_unit_tests.h
  * @brief The tests of texts that are nearly right.
  */
+
 #ifndef DAMAGED_TEXT_UNIT_TESTS_H
 #define DAMAGED_TEXT_UNIT_TESTS_H
 

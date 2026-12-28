@@ -2,6 +2,7 @@
  * @file test_dates.h
  * @brief What several tests need to compare dates.
  */
+
 #ifndef TEST_DATES_H
 #define TEST_DATES_H
 
