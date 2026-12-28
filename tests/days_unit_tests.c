@@ -12,11 +12,6 @@
 #include "test_dates.h"
 
 /**
- * What a number of days holds before each call. No date in the tests gives it.
- */
-#define UNTOUCHED_DAYS (-999999.0)
-
-/**
  * One number of days, and a date and time.
  */
 struct days_test {
@@ -46,6 +41,9 @@ struct days_test {
 /**
  * Days that are known from elsewhere. The first and the last one come from Python's
  * calendar, whose first year is 1: the year 0 has 366 days.
+ *
+ * The one of 1969-12-24T12:12 is -10788 / 1440, rounded once by Python's fractions. The whole days
+ * and the part of the day, added as two doubles, give the number beside it, -7.491666666666667.
  */
 static const struct days_test exact_tests[] = {
   {"1970-01-01T00:00 is 0", 0.0, {1970, 1, 1, 0, 0}},
@@ -56,6 +54,7 @@ static const struct days_test exact_tests[] = {
   {"the first day, 0000-01-01", -719528.0, {0, 1, 1, 0, 0}},
   {"the last day, 9999-12-31", 2932896.0, {9999, 12, 31, 0, 0}},
   {"the last minute", 2932896.0 + 1439.0 / 1440.0, {9999, 12, 31, 23, 59}},
+  {"1969-12-24T12:12 is rounded once", -7.491666666666666, {1969, 12, 24, 12, 12}},
 };
 
 /**
@@ -219,7 +218,8 @@ static int check_next_minutes(void) {
 }
 
 /**
- * Write the days of a date into the memory of the date.
+ * Write the days of a date into the memory of the date, at each place where a double fits: over the
+ * year and the month, over the day and the hour, and over the minute.
  *
  * @return int
  *   The number of checks that failed.
@@ -235,12 +235,15 @@ static int check_shared_memory(void) {
     return unit_test_report("datetime_to_days()", 0, "the memory for the test is there");
   }
   struct datetime *datetime = memory;
-  double *days = memory;
-  *datetime = apart;
-  status += datetime_to_days(datetime, days);
-  int is_right = status == 0 && *days == expected;
+  double *places = memory;
+  int wrong_count = 0;
+  for (size_t i = 0; i * sizeof(places[0]) < sizeof(apart); i++) {
+    *datetime = apart;
+    status += datetime_to_days(datetime, &places[i]);
+    wrong_count += (places[i] == expected) ? 0 : 1;
+  }
   free(memory);
-  return unit_test_report("datetime_to_days()", is_right, "the days in the memory of the date");
+  return unit_test_report("datetime_to_days()", status == 0 && wrong_count == 0, "the days at each place in the memory of the date");
 }
 
 /** {@inheritdoc} */

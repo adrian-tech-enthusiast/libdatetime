@@ -11,8 +11,8 @@ refused, and your program learns what is wrong with it.
 
 ## Features
 
-- **One form:** `datetime_parse()` reads `2026-12-23T09:05`, the short form of ISO 8601, and nothing
-  else.
+- **One form:** `datetime_parse()` reads `2026-12-23T09:05`, and nothing else. It is one form of
+  ISO 8601, without seconds and without a time zone.
 - **Real days only:** February 30 is refused, and so is February 29 in a year that isn't a leap
   year.
 - **Two kinds of mistake:** a text of another form, and a day or time that doesn't exist. So your

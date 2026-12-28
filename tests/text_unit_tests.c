@@ -12,16 +12,6 @@
 #include "text_unit_tests.h"
 
 /**
- * The length of a text, without the zero byte at its end.
- */
-#define TEXT_LENGTH 16
-
-/**
- * The room for a text: more than DATETIME_TEXT_SIZE, so that a byte behind the text shows.
- */
-#define ROOM_SIZE 32
-
-/**
  * One date and time, and its text.
  */
 struct text_test {

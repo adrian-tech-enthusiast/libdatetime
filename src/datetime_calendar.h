@@ -9,9 +9,14 @@
 #include "../include/datetime.h"
 
 /**
- * February, whose length depends on the year, and the last month.
+ * February, whose length depends on the year, and the month behind it.
  */
 #define FEBRUARY 2
+#define MARCH 3
+
+/**
+ * The last month, which is also the number of months in a year.
+ */
 #define LAST_MONTH 12
 
 /**

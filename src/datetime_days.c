@@ -8,7 +8,7 @@
  * the year.
  *
  * No step loses a minute. The days and the minutes are counted in whole numbers, and only the
- * result is a double. The next double is less than a thousandth of a second away in all the years
+ * result is a double, which is rounded once. The next double is less than a thousandth of a second away in all the years
  * from 0 to 9999, so the days are rounded back to the minute from which they came.
  */
 
@@ -43,11 +43,19 @@ _Static_assert(LAST_DAY == FIRST_DAY + 25 * CYCLE_DAYS - 1, "the years 0000 to 9
 _Static_assert(DAYS_BEFORE_1970 == CYCLE_DAYS - (31 + 29) - FIRST_DAY, "January and February 0000 belong to the cycle before");
 
 /**
- * The days of four years without the leap day at their end, and of 100 years without the one that
- * only the last century of a cycle has; and the last day of a cycle, counted from 0.
+ * The days of four years, without the leap day at their end.
  */
 #define DAYS_OF_FOUR_YEARS 1460
+
+/**
+ * The days of 100 years. The last of these years has no leap day, except in the last century of a
+ * cycle.
+ */
 #define DAYS_OF_A_CENTURY 36524
+
+/**
+ * The last day of a cycle, counted from 0. It is a leap day.
+ */
 #define LAST_DAY_OF_CYCLE 146096
 
 _Static_assert(LAST_DAY_OF_CYCLE == CYCLE_DAYS - 1, "the days of a cycle are counted from 0");
@@ -106,12 +114,12 @@ static int count_days_before_year(int year_of_cycle) {
  */
 static int count_whole_days(int year, int month, int day) {
   int march_year = year + CYCLE_YEARS;
-  int march_month = month - 3;
+  int march_month = month - MARCH;
 
   // January and February are the last two months of the year before.
   if (month <= FEBRUARY) {
     march_year--;
-    march_month += 12;
+    march_month += LAST_MONTH;
   }
   int cycle = march_year / CYCLE_YEARS;
   int year_of_cycle = march_year % CYCLE_YEARS;
@@ -123,8 +131,11 @@ static int count_whole_days(int year, int month, int day) {
 /**
  * Find the year in which a day of a cycle is.
  *
- * Without the leap days before it, each year has 365 days. A year begins in March, so its leap day
- * is its last one, and each division counts those that are over.
+ * Without the leap days, each year has 365 days. So the leap days up to this day are taken off
+ * first. There is one in four years, none at the end of a century, and one at the end of the cycle.
+ *
+ * The first division counts some leap days too early. That changes no year: a leap day is the last
+ * day of its year, and the days right before it belong to the same one.
  *
  * @param int day_of_cycle
  *   The day, from 0 to 146096.
@@ -160,14 +171,14 @@ static struct datetime date_from_whole_days(int whole_days) {
   int march_month = (5 * day_of_year + 2) / 153;
   struct datetime date = {
     .year = (cycle - 1) * CYCLE_YEARS + year_of_cycle,
-    .month = march_month + 3,
+    .month = march_month + MARCH,
     .day = day_of_year - count_days_before_month(march_month) + 1,
   };
 
   // January and February are the last two months of the year before.
   if (date.month > LAST_MONTH) {
     date.year++;
-    date.month -= 12;
+    date.month -= LAST_MONTH;
   }
   return date;
 }
@@ -187,7 +198,8 @@ static double round_to_minute(double days) {
   double whole_minutes = floor(minutes);
 
   // The part behind the whole minutes is compared, because adding 0.5 would send the number just
-  // below a half to the later minute too.
+  // below a half to the later minute too. The library is compiled with -ffp-contract=off: joined
+  // with the product above, this difference would be another one next to half a minute.
   double part_of_minute = minutes - whole_minutes;
   return (part_of_minute >= 0.5) ? whole_minutes + 1.0 : whole_minutes;
 }
@@ -237,7 +249,10 @@ int datetime_to_days(const struct datetime *datetime, double *days_out) {
   }
   int whole_days = count_whole_days(datetime->year, datetime->month, datetime->day);
   int minute_of_day = MINUTES_PER_HOUR * datetime->hour + datetime->minute;
-  *days_out = whole_days + (double)minute_of_day / MINUTES_PER_DAY;
+
+  // The minutes since 1970 are a whole number, so only the division rounds.
+  int64_t minute_count = (int64_t)whole_days * MINUTES_PER_DAY + minute_of_day;
+  *days_out = (double)minute_count / MINUTES_PER_DAY;
   return 0;
 }
 
