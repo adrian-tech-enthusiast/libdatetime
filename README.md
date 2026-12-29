@@ -58,6 +58,9 @@ that uses libdatetime doesn't need it:
 |---|---|---|
 | [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.5.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.5.0) or later | tells whether a number is between two others |
 
+Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
+`.github/build.sh` fetches it.
+
 ## Installation
 
 The newest version is on the
@@ -102,6 +105,11 @@ with every instruction set of a 64-bit x86 machine.
 
 /**
  * Read a date and time, and count its days.
+ *
+ * @param const char *text
+ *   The date and time.
+ * @param double *days_out
+ *   Gets the days.
  *
  * @return int
  *   0 on success; 1 when the text is wrong.
