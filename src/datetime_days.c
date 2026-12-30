@@ -1,3 +1,18 @@
+/*
+  +----------------------------------------------------------------------+
+  | Copyright 2026 Adrián Morelos                                        |
+  +----------------------------------------------------------------------+
+  | This source file is subject to the Apache License 2.0 that is        |
+  | bundled with this package in the file LICENSE, and is available      |
+  | through the World Wide Web at                                        |
+  | <https://www.apache.org/licenses/LICENSE-2.0>.                       |
+  |                                                                      |
+  | SPDX-License-Identifier: Apache-2.0                                  |
+  +----------------------------------------------------------------------+
+  | Author: Adrián Morelos <https://github.com/adrian-tech-enthusiast>   |
+  +----------------------------------------------------------------------+
+*/
+
 /**
  * @file datetime_days.c
  * @brief A date and time as days since 1970-01-01, and back.
@@ -11,9 +26,6 @@
  * result is a double, which is rounded once. The next double is less than a thousandth of a second
  * away in all the years from 0 to 9999, so the days are rounded back to the minute from which they
  * came.
- *
- * Copyright 2026 Adrián Morelos
- * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <limits.h>

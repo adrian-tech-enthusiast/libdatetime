@@ -1,11 +1,23 @@
+/*
+  +----------------------------------------------------------------------+
+  | Copyright 2026 Adrián Morelos                                        |
+  +----------------------------------------------------------------------+
+  | This source file is subject to the Apache License 2.0 that is        |
+  | bundled with this package in the file LICENSE, and is available      |
+  | through the World Wide Web at                                        |
+  | <https://www.apache.org/licenses/LICENSE-2.0>.                       |
+  |                                                                      |
+  | SPDX-License-Identifier: Apache-2.0                                  |
+  +----------------------------------------------------------------------+
+  | Author: Adrián Morelos <https://github.com/adrian-tech-enthusiast>   |
+  +----------------------------------------------------------------------+
+*/
+
 /**
  * @file datetime_calendar.c
  * @brief Which days and times there are.
  *
  * Each function that gets a date and time asks here first, so the others count with real days only.
- *
- * Copyright 2026 Adrián Morelos
- * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <num.h>

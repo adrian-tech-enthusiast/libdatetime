@@ -1,5 +1,18 @@
 #!/bin/bash
 #
+# +----------------------------------------------------------------------+
+# | Copyright 2026 Adrián Morelos                                        |
+# +----------------------------------------------------------------------+
+# | This source file is subject to the Apache License 2.0 that is        |
+# | bundled with this package in the file LICENSE, and is available      |
+# | through the World Wide Web at                                        |
+# | <https://www.apache.org/licenses/LICENSE-2.0>.                       |
+# |                                                                      |
+# | SPDX-License-Identifier: Apache-2.0                                  |
+# +----------------------------------------------------------------------+
+# | Author: Adrián Morelos <https://github.com/adrian-tech-enthusiast>   |
+# +----------------------------------------------------------------------+
+
 # @file build.sh
 # @brief Builds this library and runs its tests, or one of its other checks.
 #
@@ -14,11 +27,8 @@
 #
 # Environment:
 #   C_LIBRARY_CI_PATH  a local copy of c-library-ci to use instead
-#
-# Copyright 2026 Adrián Morelos
-# SPDX-License-Identifier: Apache-2.0
 
-COMMIT='38379118296b2e8e32ec7af57b029feb53c6f871';   # c-library-ci v1.32.0; the two workflows name the same one.
+COMMIT='c1eccd7e53f075f527794956780dad7c49a547d0';   # c-library-ci v1.33.0; the two workflows name the same one.
 REPOSITORY='https://github.com/adrian-tech-enthusiast/c-library-ci.git';
 FETCH_PAUSES=(5 20 60);   # The seconds before each further try: GitHub can refuse many jobs that start together.
 

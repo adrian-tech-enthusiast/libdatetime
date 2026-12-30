@@ -1,3 +1,18 @@
+/*
+  +----------------------------------------------------------------------+
+  | Copyright 2026 Adrián Morelos                                        |
+  +----------------------------------------------------------------------+
+  | This source file is subject to the Apache License 2.0 that is        |
+  | bundled with this package in the file LICENSE, and is available      |
+  | through the World Wide Web at                                        |
+  | <https://www.apache.org/licenses/LICENSE-2.0>.                       |
+  |                                                                      |
+  | SPDX-License-Identifier: Apache-2.0                                  |
+  +----------------------------------------------------------------------+
+  | Author: Adrián Morelos <https://github.com/adrian-tech-enthusiast>   |
+  +----------------------------------------------------------------------+
+*/
+
 /**
  * @file calendar_unit_tests.c
  * @brief The tests of every day of the years 0000 to 9999.
@@ -7,9 +22,6 @@
  *
  * Each day is tested at 00:00 and at one more minute. All the 5,259,492,000 minutes of these years
  * take some minutes of time, so they are no test. They were tried once, and each came back right.
- *
- * Copyright 2026 Adrián Morelos
- * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <math.h>

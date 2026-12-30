@@ -1,12 +1,24 @@
+/*
+  +----------------------------------------------------------------------+
+  | Copyright 2026 Adrián Morelos                                        |
+  +----------------------------------------------------------------------+
+  | This source file is subject to the Apache License 2.0 that is        |
+  | bundled with this package in the file LICENSE, and is available      |
+  | through the World Wide Web at                                        |
+  | <https://www.apache.org/licenses/LICENSE-2.0>.                       |
+  |                                                                      |
+  | SPDX-License-Identifier: Apache-2.0                                  |
+  +----------------------------------------------------------------------+
+  | Author: Adrián Morelos <https://github.com/adrian-tech-enthusiast>   |
+  +----------------------------------------------------------------------+
+*/
+
 /**
  * @file datetime_text.c
  * @brief A date and time as a text, and back.
  *
  * There is one form. A text is compared with it before a number is read, and is written by putting
  * the numbers into it.
- *
- * Copyright 2026 Adrián Morelos
- * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <string.h>
