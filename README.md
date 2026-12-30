@@ -242,7 +242,8 @@ What you send in comes under Apache-2.0 too, as section 5 of the license says.
 
 [Apache License 2.0](LICENSE), from version 1.4.0 on. You may use, change and pass on the library,
 also in a program that is closed or sold. The license, the copyright lines and [NOTICE](NOTICE) have
-to stay with it. The versions before stay under the GNU General Public License v3.0.
+to stay with it, and a file that you change has to say so. The versions before stay under the GNU
+General Public License v3.0.
 
 To credit the library, name it with its author and its address:
 
