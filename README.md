@@ -56,7 +56,7 @@ that uses libdatetime doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.8.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.8.1) or later | tells whether a number is between two others |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.9.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.9.0) or later | tells whether a number is between two others |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
