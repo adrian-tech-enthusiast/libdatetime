@@ -16,6 +16,9 @@
  *   Part 1: Basic rules.
  * @see https://howardhinnant.github.io/date_algorithms.html
  *   Howard Hinnant, chrono-Compatible Low-Level Date Algorithms.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #ifndef DATETIME_H

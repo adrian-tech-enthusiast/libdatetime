@@ -14,8 +14,11 @@
 #
 # Environment:
 #   C_LIBRARY_CI_PATH  a local copy of c-library-ci to use instead
+#
+# Copyright 2026 Adrián Morelos
+# SPDX-License-Identifier: Apache-2.0
 
-COMMIT='1d0ff025f7574cd48ec4f8db3b2c0fd948fdf3d4';   # c-library-ci v1.28.0; the two workflows name the same one.
+COMMIT='38379118296b2e8e32ec7af57b029feb53c6f871';   # c-library-ci v1.32.0; the two workflows name the same one.
 REPOSITORY='https://github.com/adrian-tech-enthusiast/c-library-ci.git';
 FETCH_PAUSES=(5 20 60);   # The seconds before each further try: GitHub can refuse many jobs that start together.
 

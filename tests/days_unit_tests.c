@@ -1,6 +1,9 @@
 /**
  * @file days_unit_tests.c
  * @brief The tests of a date and its days.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <math.h>

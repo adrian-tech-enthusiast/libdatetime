@@ -7,6 +7,9 @@
  *
  * Each day is tested at 00:00 and at one more minute. All the 5,259,492,000 minutes of these years
  * take some minutes of time, so they are no test. They were tried once, and each came back right.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <math.h>

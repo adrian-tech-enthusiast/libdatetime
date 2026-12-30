@@ -1,6 +1,9 @@
 /**
  * @file damaged_text_unit_tests.h
  * @brief The tests of texts that are nearly right.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #ifndef DAMAGED_TEXT_UNIT_TESTS_H

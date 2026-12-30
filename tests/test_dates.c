@@ -1,6 +1,9 @@
 /**
  * @file test_dates.c
  * @brief What several tests need to compare dates.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include "test_dates.h"

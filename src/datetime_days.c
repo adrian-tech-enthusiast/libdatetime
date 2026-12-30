@@ -11,6 +11,9 @@
  * result is a double, which is rounded once. The next double is less than a thousandth of a second
  * away in all the years from 0 to 9999, so the days are rounded back to the minute from which they
  * came.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <limits.h>

@@ -1,6 +1,9 @@
 /**
  * @file main.c
  * @brief The unit tests of libdatetime.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <stddef.h>

@@ -4,6 +4,9 @@
  *
  * There is one form. A text is compared with it before a number is read, and is written by putting
  * the numbers into it.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <string.h>

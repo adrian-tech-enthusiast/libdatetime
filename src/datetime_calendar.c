@@ -3,6 +3,9 @@
  * @brief Which days and times there are.
  *
  * Each function that gets a date and time asks here first, so the others count with real days only.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <num.h>

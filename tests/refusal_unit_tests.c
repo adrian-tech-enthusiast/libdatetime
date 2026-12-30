@@ -1,6 +1,9 @@
 /**
  * @file refusal_unit_tests.c
  * @brief The tests of calls that the library refuses.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #include <limits.h>

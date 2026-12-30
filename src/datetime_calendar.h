@@ -1,6 +1,9 @@
 /**
  * @file datetime_calendar.h
  * @brief Which days and times there are. Only the library itself sees it.
+ *
+ * Copyright 2026 Adrián Morelos
+ * SPDX-License-Identifier: Apache-2.0
  */
 
 #ifndef DATETIME_CALENDAR_H
