@@ -56,7 +56,7 @@ that uses libdatetime doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.8.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.8.1) or later | tells whether a number is between two others |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.9.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.9.0) or later | tells whether a number is between two others |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -236,9 +236,21 @@ Bug reports and pull requests are welcome.
    the tests.
 3. Open a pull request that says what you changed and why.
 
+What you send in comes under Apache-2.0 too, as section 5 of the license says.
+
 ## License
 
-This library is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
+[Apache License 2.0](LICENSE), from version 1.4.0 on. You may use, change and pass on the library,
+also in a program that is closed or sold. The license, the copyright lines and [NOTICE](NOTICE) have
+to stay with it, and a file that you change has to say so. The versions before stay under the GNU
+General Public License v3.0.
+
+To credit the library, name it with its author and its address:
+
+> libdatetime by Adrián Morelos,
+> https://github.com/adrian-tech-enthusiast/libdatetime
+
+[CITATION.cff](CITATION.cff) has the same for a program that writes a list of references.
 
 ## Contact
 
