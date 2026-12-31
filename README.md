@@ -16,7 +16,9 @@ refused, and your program learns what is wrong with it.
 - **Real days only:** February 30 is refused, and so is February 29 in a year that isn't a leap
   year.
 - **Two kinds of mistake:** a text of another form, and a day or time that doesn't exist. So your
-  program can tell its user which one it is.
+  program can tell its user which one it is, and each answer has a sentence for that.
+- **Nothing old after a mistake:** the days become NaN, and a date gets the month 0, which every
+  function refuses. So no program goes on with the result from before.
 - **Out of a longer line:** you give the length, so the text needs no zero byte at its end.
 - **Days as a number:** `datetime_to_days()` counts from 1970-01-01, with the time as a fraction of
   the day. It knows no time zone, so the same date gives the same number wherever the computer is.
@@ -56,7 +58,7 @@ that uses libdatetime doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.9.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.9.0) or later | tells whether a number is between two others |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.11.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.11.0) or later | tells whether a number is between two others |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -67,12 +69,14 @@ The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases). These commands
 install version 1.4.0:
 
-1. Download the library and its header:
+1. Download the library and its two headers:
 
    ```bash
    VERSION=v1.4.0
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so -o /usr/local/lib/libdatetime.so
-   sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libdatetime/$VERSION/include/datetime.h -o /usr/local/include/datetime.h
+   for header in datetime datetime_status_codes; do
+     sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libdatetime/$VERSION/include/$header.h -o /usr/local/include/$header.h
+   done
    ```
 
 2. Tell the system where it is. The second command prints the path when it is found:
@@ -109,30 +113,27 @@ with every instruction set of a 64-bit x86 machine.
  * @param const char *text
  *   The date and time.
  * @param double *days_out
- *   Gets the days.
+ *   Receives the days.
  *
- * @return int
- *   0 on success; 1 when the text is wrong.
+ * @return enum datetime_status
+ *   DATETIME_OK, or what is wrong with the text.
  */
-static int read_days(const char *text, double *days_out) {
+static enum datetime_status read_days(const char *text, double *days_out) {
   size_t length = strlen(text);
   struct datetime datetime;
   enum datetime_status status = datetime_parse(text, length, &datetime);
-  if (status == DATETIME_BAD_FORMAT) {
-    fprintf(stderr, "Error: write \"%s\" as 2026-12-23T09:05.\n", text);
-    return 1;
-  }
-  if (status == DATETIME_BAD_VALUE) {
-    fprintf(stderr, "Error: there is no such day or time as \"%s\".\n", text);
-    return 1;
+  if (status != DATETIME_OK) {
+    const char *reason = datetime_status_text(status);
+    fprintf(stderr, "Error: \"%s\": %s\n", text, reason);
+    return status;
   }
   return datetime_to_days(&datetime, days_out);
 }
 
 int main(void) {
-  double start = 0.0;
-  double end = 0.0;
-  if (read_days("2024-02-28T18:00", &start) != 0 || read_days("2024-03-01T06:00", &end) != 0) {
+  double start;
+  double end;
+  if (read_days("2024-02-28T18:00", &start) != DATETIME_OK || read_days("2024-03-01T06:00", &end) != DATETIME_OK) {
     return EXIT_FAILURE;
   }
   printf("%.2f days lie between them.\n", end - start);
@@ -157,20 +158,20 @@ With `2024-02-30T06:00` in it, the program says that there is no such day, and e
 
 int main(void) {
   struct datetime start = {.year = 2026, .month = 2, .day = 28, .hour = 9, .minute = 5};
-  double days = 0.0;
-  int status = datetime_to_days(&start, &days);
-  if (status != 0) {
+  double days;
+  enum datetime_status status = datetime_to_days(&start, &days);
+  if (status != DATETIME_OK) {
     return EXIT_FAILURE;
   }
   double later_days = days + 3.0;
   struct datetime later;
   status = datetime_from_days(later_days, &later);
-  if (status != 0) {
+  if (status != DATETIME_OK) {
     return EXIT_FAILURE;
   }
   char text[DATETIME_TEXT_SIZE];
   status = datetime_format(&later, text, sizeof(text));
-  if (status != 0) {
+  if (status != DATETIME_OK) {
     return EXIT_FAILURE;
   }
   printf("Three days later: %s.\n", text);
@@ -198,24 +199,28 @@ function of the mathematical library, so such a program needs `-lm` at the end o
 
 ## API
 
-Each function is described in [`include/datetime.h`](include/datetime.h):
+Each function is described in its header. The ones of [`include/datetime.h`](include/datetime.h):
 
 | Function | What it does |
 |---|---|
-| `datetime_parse()` | reads a date and time from a text, or says what is wrong with it |
-| `datetime_to_days()` | counts the days from 1970-01-01 to a date and time |
-| `datetime_from_days()` | turns days since 1970-01-01 back into a date and time |
-| `datetime_format()` | writes a date and time as a text that `datetime_parse()` reads |
+| `enum datetime_status datetime_parse(const char *text, size_t length, struct datetime *datetime_out)` | reads a date and time from a text, or says what is wrong with it |
+| `enum datetime_status datetime_to_days(const struct datetime *datetime, double *days_out)` | counts the days from 1970-01-01 to a date and time |
+| `enum datetime_status datetime_from_days(double days, struct datetime *datetime_out)` | turns days since 1970-01-01 back into a date and time |
+| `enum datetime_status datetime_format(const struct datetime *datetime, char *text_out, size_t size)` | writes a date and time as a text that `datetime_parse()` reads |
+
+[`include/datetime_status_codes.h`](include/datetime_status_codes.h) has every answer, and
+`datetime_status_text()`, which gives the sentence for one.
 
 ## How it is built
 
-The library has three parts, one file each in `src/`:
+The library has four parts, one file each in `src/`:
 
 | File | Its part |
 |---|---|
 | `datetime_calendar.c` | which days and times there are: the leap years, and the length of each month |
 | `datetime_text.c` | a date and time as a text, and back: `datetime_parse()` and `datetime_format()` |
 | `datetime_days.c` | a date and time as days since 1970-01-01, and back: `datetime_to_days()` and `datetime_from_days()` |
+| `datetime_status_codes.c` | the sentence for each answer |
 
 This is the way of `datetime_parse()`:
 
@@ -224,7 +229,7 @@ This is the way of `datetime_parse()`:
 2. It reads the five numbers.
 3. It asks `datetime_calendar.c` whether there is such a day and such a time.
 
-`datetime_to_days()` and `datetime_format()` ask the same question before they use a date.
+Every other function that gets a date asks the same question before it uses it.
 `datetime_from_days()` needs no answer, because it makes the date itself.
 
 ## Contributing

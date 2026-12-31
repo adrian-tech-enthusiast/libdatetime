@@ -15,7 +15,7 @@
 
 /**
  * @file datetime_days.c
- * @brief A date and time as days since 1970-01-01, and back.
+ * @brief A date and time as minutes and as days since 1970-01-01, and back.
  *
  * Each year begins in March here, so a February 29 is the last day of its year, and moves no other
  * day of it. The calendar repeats after 400 years, which are one cycle. So a day is counted in
@@ -81,6 +81,13 @@ _Static_assert(LAST_DAY_OF_CYCLE == CYCLE_DAYS - 1, "the days of a cycle are cou
  */
 #define MINUTES_PER_HOUR 60
 #define MINUTES_PER_DAY 1440
+
+/**
+ * The first minute of the years 0000 to 9999, and the one behind the last, counted from
+ * 1970-01-01T00:00.
+ */
+#define FIRST_MINUTE ((int64_t)FIRST_DAY * MINUTES_PER_DAY)
+#define END_MINUTE (((int64_t)LAST_DAY + 1) * MINUTES_PER_DAY)
 
 /**
  * Count the days of a year before one of its months.
@@ -203,11 +210,11 @@ static struct datetime date_from_whole_days(int whole_days) {
  * Turn days into minutes, rounded to the nearest one.
  *
  * @param double days
- *   The days: any number, also NaN and infinity.
+ *   The days: any finite number.
  *
  * @return double
- *   The minutes, a whole number. A tie goes to the later minute. NaN and infinity stay no finite
- *   number, and days whose minutes no double holds become infinity.
+ *   The minutes, a whole number. A tie goes to the later minute. Days whose minutes no double holds
+ *   become infinity.
  */
 static double round_to_minute(double days) {
   double minutes = days * MINUTES_PER_DAY;
@@ -221,32 +228,17 @@ static double round_to_minute(double days) {
 }
 
 /**
- * Tell whether a minute is one of the years 0000 to 9999.
- *
- * @param double minutes
- *   The minutes since 1970-01-01T00:00, also NaN and infinity.
- *
- * @return int
- *   1 when it is from 0000-01-01T00:00 to 9999-12-31T23:59; otherwise 0.
- */
-static int is_in_range(double minutes) {
-  double first_minute = (double)FIRST_DAY * MINUTES_PER_DAY;
-  double end_minute = (LAST_DAY + 1.0) * MINUTES_PER_DAY;
-  return minutes >= first_minute && minutes < end_minute;
-}
-
-/**
  * Turn minutes into a date and time.
  *
- * @param double minutes
- *   The minutes since 1970-01-01T00:00: a whole number inside the range.
+ * @param int64_t minutes
+ *   The minutes since 1970-01-01T00:00, inside the range.
  *
  * @return struct datetime
  *   The date and time.
  */
-static struct datetime split_minutes(double minutes) {
+static struct datetime split_minutes(int64_t minutes) {
   // Counted from the first day, no minute is below 0, and both divisions round down.
-  int64_t minute_count = (int64_t)minutes - (int64_t)FIRST_DAY * MINUTES_PER_DAY;
+  int64_t minute_count = minutes - FIRST_MINUTE;
   int day_count = (int)(minute_count / MINUTES_PER_DAY);
   int minute_of_day = (int)(minute_count % MINUTES_PER_DAY);
   struct datetime datetime = date_from_whole_days(FIRST_DAY + day_count);
@@ -255,32 +247,64 @@ static struct datetime split_minutes(double minutes) {
   return datetime;
 }
 
-/** {@inheritdoc} */
-int datetime_to_days(const struct datetime *datetime, double *days_out) {
-  if (datetime == NULL || days_out == NULL) {
-    return 1;
-  }
-  if (!datetime_internal_is_real(datetime)) {
-    return 1;
-  }
+/**
+ * Count the minutes from 1970-01-01T00:00 to a date and time.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time: one that exists.
+ *
+ * @return int64_t
+ *   The minutes, negative before 1970.
+ */
+static int64_t count_minutes(const struct datetime *datetime) {
   int whole_days = count_whole_days(datetime->year, datetime->month, datetime->day);
   int minute_of_day = MINUTES_PER_HOUR * datetime->hour + datetime->minute;
+  return (int64_t)whole_days * MINUTES_PER_DAY + minute_of_day;
+}
 
-  // The minutes since 1970 are a whole number, so only the division rounds.
-  int64_t minute_count = (int64_t)whole_days * MINUTES_PER_DAY + minute_of_day;
-  *days_out = (double)minute_count / MINUTES_PER_DAY;
-  return 0;
+/**
+ * Look at a date and time of the caller before it is counted.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time, or NULL.
+ *
+ * @return enum datetime_status
+ *   DATETIME_OK, DATETIME_BAD_ARGUMENT for NULL, or DATETIME_NO_SUCH_TIME.
+ */
+static enum datetime_status check_datetime(const struct datetime *datetime) {
+  if (datetime == NULL) {
+    return DATETIME_BAD_ARGUMENT;
+  }
+  return datetime_internal_is_real(datetime) ? DATETIME_OK : DATETIME_NO_SUCH_TIME;
 }
 
 /** {@inheritdoc} */
-int datetime_from_days(double days, struct datetime *datetime_out) {
+enum datetime_status datetime_to_days(const struct datetime *datetime, double *days_out) {
+  if (days_out == NULL) {
+    return DATETIME_BAD_ARGUMENT;
+  }
+  enum datetime_status status = check_datetime(datetime);
+
+  // The days may stand in the memory of the date, so it is read before anything is written. The
+  // minutes since 1970 are a whole number, so only the division rounds.
+  int64_t minutes = (status == DATETIME_OK) ? count_minutes(datetime) : 0;
+  *days_out = (status == DATETIME_OK) ? (double)minutes / MINUTES_PER_DAY : (double)NAN;
+  return status;
+}
+
+/** {@inheritdoc} */
+enum datetime_status datetime_from_days(double days, struct datetime *datetime_out) {
   if (datetime_out == NULL) {
-    return 1;
+    return DATETIME_BAD_ARGUMENT;
+  }
+  *datetime_out = (struct datetime){.month = 0};
+  if (!isfinite(days)) {
+    return DATETIME_NOT_FINITE;
   }
   double minutes = round_to_minute(days);
-  if (!is_in_range(minutes)) {
-    return 1;
+  if (minutes < (double)FIRST_MINUTE || minutes >= (double)END_MINUTE) {
+    return DATETIME_TOO_LARGE;
   }
-  *datetime_out = split_minutes(minutes);
-  return 0;
+  *datetime_out = split_minutes((int64_t)minutes);
+  return DATETIME_OK;
 }

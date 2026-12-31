@@ -21,6 +21,7 @@
 #ifndef DATETIME_CALENDAR_H
 #define DATETIME_CALENDAR_H
 
+#include <stdbool.h>
 #include "../include/datetime.h"
 
 /**
@@ -40,9 +41,9 @@
  * @param const struct datetime *datetime
  *   The date and time, with any numbers.
  *
- * @return int
- *   1 when there is such a day and such a time; otherwise 0.
+ * @return bool
+ *   true when there is such a day and such a time.
  */
-int datetime_internal_is_real(const struct datetime *datetime);
+bool datetime_internal_is_real(const struct datetime *datetime);
 
 #endif // DATETIME_CALENDAR_H

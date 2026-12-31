@@ -21,6 +21,7 @@
  * the numbers into it.
  */
 
+#include <stdbool.h>
 #include <string.h>
 #include "../include/datetime.h"
 #include "datetime_calendar.h"
@@ -61,10 +62,10 @@ _Static_assert(sizeof(text_form) == DATETIME_TEXT_SIZE, "DATETIME_TEXT_SIZE has 
  * @param char form
  *   The character of the form.
  *
- * @return int
- *   1 when it is; otherwise 0.
+ * @return bool
+ *   true when it is.
  */
-static int has_right_form(char character, char form) {
+static bool has_right_form(char character, char form) {
   if (form == '0') {
     return character >= '0' && character <= '9';
   }
@@ -79,19 +80,19 @@ static int has_right_form(char character, char form) {
  * @param size_t length
  *   The length of the text.
  *
- * @return int
- *   1 when each character is one that the form has in its place; otherwise 0.
+ * @return bool
+ *   true when each character is one that the form has in its place.
  */
-static int has_text_form(const char *text, size_t length) {
+static bool has_text_form(const char *text, size_t length) {
   if (length != TEXT_LENGTH) {
-    return 0;
+    return false;
   }
   for (size_t i = 0; i < TEXT_LENGTH; i++) {
     if (!has_right_form(text[i], text_form[i])) {
-      return 0;
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 /**
@@ -172,34 +173,55 @@ static void write_datetime(char *text, const struct datetime *datetime) {
   write_number(text, MINUTE_START, SHORT_DIGITS, datetime->minute);
 }
 
-/** {@inheritdoc} */
-enum datetime_status datetime_parse(const char *text, size_t length, struct datetime *datetime_out) {
-  if (text == NULL || datetime_out == NULL) {
-    return DATETIME_BAD_FORMAT;
-  }
+/**
+ * Read a text as a date and time.
+ *
+ * @param const char *text
+ *   The text.
+ * @param size_t length
+ *   The length of the text.
+ * @param struct datetime *datetime_out
+ *   Receives the five numbers when the text has the right form.
+ *
+ * @return enum datetime_status
+ *   DATETIME_OK, DATETIME_WRONG_FORM or DATETIME_NO_SUCH_TIME.
+ */
+static enum datetime_status read_text(const char *text, size_t length, struct datetime *datetime_out) {
   if (!has_text_form(text, length)) {
-    return DATETIME_BAD_FORMAT;
+    return DATETIME_WRONG_FORM;
   }
-  struct datetime datetime = read_datetime(text);
-  if (!datetime_internal_is_real(&datetime)) {
-    return DATETIME_BAD_VALUE;
-  }
-  *datetime_out = datetime;
-  return DATETIME_OK;
+  *datetime_out = read_datetime(text);
+  return datetime_internal_is_real(datetime_out) ? DATETIME_OK : DATETIME_NO_SUCH_TIME;
 }
 
 /** {@inheritdoc} */
-int datetime_format(const struct datetime *datetime, char *text_out, size_t size) {
+enum datetime_status datetime_parse(const char *text, size_t length, struct datetime *datetime_out) {
+  if (datetime_out == NULL) {
+    return DATETIME_BAD_ARGUMENT;
+  }
+
+  // The result may stand in the memory of the text, so the text is read before anything is written.
+  struct datetime datetime = {.month = 0};
+  enum datetime_status status = DATETIME_BAD_ARGUMENT;
+  if (text != NULL) {
+    status = read_text(text, length, &datetime);
+  }
+  *datetime_out = (status == DATETIME_OK) ? datetime : (struct datetime){.month = 0};
+  return status;
+}
+
+/** {@inheritdoc} */
+enum datetime_status datetime_format(const struct datetime *datetime, char *text_out, size_t size) {
   if (datetime == NULL || text_out == NULL || size < DATETIME_TEXT_SIZE) {
-    return 1;
+    return DATETIME_BAD_ARGUMENT;
   }
 
   // The text may stand in the memory of the date. So the date is copied before the first byte is
   // written.
   struct datetime numbers = *datetime;
   if (!datetime_internal_is_real(&numbers)) {
-    return 1;
+    return DATETIME_NO_SUCH_TIME;
   }
   write_datetime(text_out, &numbers);
-  return 0;
+  return DATETIME_OK;
 }

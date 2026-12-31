@@ -21,6 +21,7 @@
 #ifndef TEST_DATES_H
 #define TEST_DATES_H
 
+#include <stdbool.h>
 #include "../include/datetime.h"
 
 /**
@@ -52,20 +53,21 @@
  * @param const struct datetime *second
  *   The other.
  *
- * @return int
- *   1 when all five are the same; otherwise 0.
+ * @return bool
+ *   true when all five are the same.
  */
-int is_same_date(const struct datetime *first, const struct datetime *second);
+bool is_same_date(const struct datetime *first, const struct datetime *second);
 
 /**
- * Tell whether a result is as it was before the call.
+ * Tell whether a result is the one of a refused call: a 0 in each place. No month is 0, so every
+ * function refuses it.
  *
  * @param const struct datetime *result
  *   The result, which was UNTOUCHED_DATE.
  *
- * @return int
- *   1 when it is; otherwise 0.
+ * @return bool
+ *   true when it is.
  */
-int is_untouched_date(const struct datetime *result);
+bool is_no_date(const struct datetime *result);
 
 #endif // TEST_DATES_H

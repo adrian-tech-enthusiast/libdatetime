@@ -18,6 +18,7 @@
  * @brief The tests of a date and its text.
  */
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
@@ -82,7 +83,7 @@ static const struct text_test text_tests[] = {
 static int check_parse(const struct text_test *test) {
   struct datetime result = UNTOUCHED_DATE;
   enum datetime_status status = datetime_parse(test->text, TEXT_LENGTH, &result);
-  int is_right = status == DATETIME_OK && is_same_date(&result, &test->datetime);
+  bool is_right = (status == DATETIME_OK && is_same_date(&result, &test->datetime));
   return unit_test_report("datetime_parse()", is_right, test->name);
 }
 
@@ -100,8 +101,8 @@ static int check_parse(const struct text_test *test) {
 static int check_format(const struct text_test *test, size_t size) {
   char text[ROOM_SIZE];
   unit_test_mark_values(text, ROOM_SIZE, 1);
-  int status = datetime_format(&test->datetime, text, size);
-  int is_right = status == 0 && memcmp(text, test->text, DATETIME_TEXT_SIZE) == 0;
+  enum datetime_status status = datetime_format(&test->datetime, text, size);
+  bool is_right = (status == DATETIME_OK && memcmp(text, test->text, DATETIME_TEXT_SIZE) == 0);
   int failure_count = unit_test_report("datetime_format()", is_right, test->name);
   size_t change_count = unit_test_count_changes(text + DATETIME_TEXT_SIZE, ROOM_SIZE - DATETIME_TEXT_SIZE, 1);
   return failure_count + unit_test_report(test->name, change_count == 0, "nothing is written behind the text");
@@ -119,12 +120,12 @@ static int check_shared_memory(void) {
   // The five numbers of a date have more bytes than its text.
   struct datetime datetime = test->datetime;
   char *text = (char *)&datetime;
-  int status = datetime_format(&datetime, text, sizeof(datetime));
-  int is_written = status == 0 && strcmp(text, test->text) == 0;
+  enum datetime_status status = datetime_format(&datetime, text, sizeof(datetime));
+  bool is_written = (status == DATETIME_OK && strcmp(text, test->text) == 0);
   int failure_count = unit_test_report("datetime_format()", is_written, "the text in the memory of the date");
   memcpy(text, test->text, DATETIME_TEXT_SIZE);
   enum datetime_status parse_status = datetime_parse(text, TEXT_LENGTH, &datetime);
-  int is_read = parse_status == DATETIME_OK && is_same_date(&datetime, &test->datetime);
+  bool is_read = (parse_status == DATETIME_OK && is_same_date(&datetime, &test->datetime));
   return failure_count + unit_test_report("datetime_parse()", is_read, "the date in the memory of the text");
 }
 
