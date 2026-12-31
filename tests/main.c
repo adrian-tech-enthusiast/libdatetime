@@ -21,6 +21,7 @@
 #include <stddef.h>
 #include <test.h>
 #include "calendar_unit_tests.h"
+#include "clock_unit_tests.h"
 #include "damaged_text_unit_tests.h"
 #include "days_unit_tests.h"
 #include "minutes_unit_tests.h"
@@ -43,6 +44,7 @@ int main(void) {
     {"what the functions refuse", run_refusal_unit_tests},
     {"damaged texts", run_damaged_text_unit_tests},
     {"the sentences for the statuses", run_status_unit_tests},
+    {"the time now", run_clock_unit_tests},
   };
   return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
 }

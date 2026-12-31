@@ -61,7 +61,8 @@ static const struct status_test status_tests[] = {
   {"the sentence for DATETIME_NO_SUCH_TIME", DATETIME_NO_SUCH_TIME, "There is no such day or no such time."},
   {"the sentence for DATETIME_NOT_FINITE", DATETIME_NOT_FINITE, "The number of days is NaN or infinite."},
   {"the sentence for DATETIME_TOO_LARGE", DATETIME_TOO_LARGE, "The date is before the year 0000 or after the year 9999."},
-  {"the sentence for the number behind them", (enum datetime_status)(DATETIME_TOO_LARGE + 1), "This number is no status of libdatetime."},
+  {"the sentence for DATETIME_READ_FAILED", DATETIME_READ_FAILED, "The computer's clock can't be read."},
+  {"the sentence for the number behind them", (enum datetime_status)(DATETIME_READ_FAILED + 1), "This number is no status of libdatetime."},
   {"the sentence for the number before them", (enum datetime_status)-1, "This number is no status of libdatetime."},
 };
 

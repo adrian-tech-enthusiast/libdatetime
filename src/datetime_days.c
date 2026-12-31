@@ -34,6 +34,7 @@
 #include <stdint.h>
 #include "../include/datetime.h"
 #include "datetime_calendar.h"
+#include "datetime_days.h"
 
 _Static_assert(INT_MAX >= 2147483647, "libdatetime needs an int of 32 bits: it counts the days of 10,000 years in one");
 
@@ -279,18 +280,8 @@ static enum datetime_status check_datetime(const struct datetime *datetime) {
   return datetime_internal_is_real(datetime) ? DATETIME_OK : DATETIME_NO_SUCH_TIME;
 }
 
-/**
- * Turn minutes into a date and time.
- *
- * @param int64_t minutes
- *   The minutes since 1970-01-01T00:00: any number.
- * @param struct datetime *datetime_out
- *   Receives the date and time; its month is 0 when there is none.
- *
- * @return bool
- *   true when the minute is one of the years 0000 to 9999.
- */
-static bool from_minutes(int64_t minutes, struct datetime *datetime_out) {
+/** {@inheritdoc} */
+bool datetime_internal_from_minutes(int64_t minutes, struct datetime *datetime_out) {
   if (minutes < FIRST_MINUTE || minutes >= END_MINUTE) {
     *datetime_out = (struct datetime){.month = 0};
     return false;
@@ -377,6 +368,6 @@ enum datetime_status datetime_add_minutes(const struct datetime *datetime, int64
   if (minutes > largest_step || minutes < -largest_step) {
     return DATETIME_TOO_LARGE;
   }
-  bool is_in_range = from_minutes(start_minutes + minutes, datetime_out);
+  bool is_in_range = datetime_internal_from_minutes(start_minutes + minutes, datetime_out);
   return is_in_range ? DATETIME_OK : DATETIME_TOO_LARGE;
 }

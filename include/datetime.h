@@ -31,6 +31,9 @@
  * - The result may stand in the memory of the date or of the text that a function reads: it has
  *   read everything before it writes.
  *
+ * @see datetime_clock.h
+ *   The time now, and a stopwatch.
+ *
  * @see https://www.iso.org/standard/70907.html
  *   ISO 8601-1:2019, Date and time: Representations for information interchange,
  *   Part 1: Basic rules.
