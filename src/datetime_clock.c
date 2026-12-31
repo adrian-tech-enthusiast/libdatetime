@@ -15,9 +15,16 @@
 
 /**
  * @file datetime_clock.c
- * @brief The time now as a text.
+ * @brief The time now as a text, and a stopwatch.
  */
 
+/**
+ * C11 has only the clock that somebody can set, so the stopwatch asks for POSIX: clock_gettime().
+ */
+#define _POSIX_C_SOURCE 200809L
+
+#include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 #include <time.h>
@@ -29,6 +36,11 @@
  * The number of seconds in a minute.
  */
 #define SECONDS_PER_MINUTE 60
+
+/**
+ * The number of nanoseconds in a second.
+ */
+#define NANOSECONDS_PER_SECOND 1e9
 
 /**
  * Where the "T" of datetime_format() stands, and where the seconds begin behind its text.
@@ -79,4 +91,27 @@ enum datetime_status datetime_write_now(char *text_out, size_t size) {
     return DATETIME_READ_FAILED;
   }
   return write_seconds((int64_t)now.tv_sec, text_out);
+}
+
+/** {@inheritdoc} */
+struct datetime_stopwatch datetime_start_stopwatch(void) {
+  struct timespec now;
+  if (clock_gettime(CLOCK_MONOTONIC, &now) != 0) {
+    return (struct datetime_stopwatch){.is_started = false};
+  }
+  return (struct datetime_stopwatch){.start_seconds = (int64_t)now.tv_sec, .start_nanoseconds = (int64_t)now.tv_nsec, .is_started = true};
+}
+
+/** {@inheritdoc} */
+double datetime_elapsed_seconds(const struct datetime_stopwatch *stopwatch) {
+  if (stopwatch == NULL || !stopwatch->is_started) {
+    return (double)NAN;
+  }
+  const struct datetime_stopwatch now = datetime_start_stopwatch();
+  if (!now.is_started) {
+    return (double)NAN;
+  }
+  int64_t seconds = now.start_seconds - stopwatch->start_seconds;
+  int64_t nanoseconds = now.start_nanoseconds - stopwatch->start_nanoseconds;
+  return (double)seconds + (double)nanoseconds / NANOSECONDS_PER_SECOND;
 }

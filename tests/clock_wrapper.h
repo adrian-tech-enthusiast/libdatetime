@@ -15,22 +15,23 @@
 
 /**
  * @file clock_wrapper.h
- * @brief Set the clock of the system for a test, or let it fail.
+ * @brief Set the clocks of the system for a test, or let them fail.
  */
 
 #ifndef CLOCK_WRAPPER_H
 #define CLOCK_WRAPPER_H
 
 #include <stdbool.h>
+#include <sys/types.h>
 #include <time.h>
 
 /**
- * What the clock says to the library.
+ * What the clocks say to the library.
  */
 struct clock_plan {
 
   /**
-   * True when the plan is followed. Otherwise the clock of the system is asked.
+   * True when the plan is followed. Otherwise the clocks of the system are asked.
    *
    * @var bool is_planned.
    */
@@ -52,7 +53,7 @@ struct clock_plan {
 };
 
 /**
- * Tell the clock what to say from now on.
+ * Tell the clocks what to say from now on.
  *
  * @param const struct clock_plan *plan
  *   The plan, which is copied.
@@ -71,5 +72,18 @@ void clock_wrapper_plan(const struct clock_plan *plan);
  *   The base, or 0 when the clock can't be read.
  */
 int __wrap_timespec_get(struct timespec *now, int base);
+
+/**
+ * Take the place of clock_gettime(): the linker sends the library's calls here.
+ *
+ * @param clockid_t clock
+ *   Which clock.
+ * @param struct timespec *now
+ *   Receives the time.
+ *
+ * @return int
+ *   0, or -1 when the clock can't be read. A plan has only the clock that nobody can set.
+ */
+int __wrap_clock_gettime(clockid_t clock, struct timespec *now);
 
 #endif // CLOCK_WRAPPER_H

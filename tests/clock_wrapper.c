@@ -15,8 +15,13 @@
 
 /**
  * @file clock_wrapper.c
- * @brief Set the clock of the system for a test, or let it fail.
+ * @brief Set the clocks of the system for a test, or let them fail.
  */
+
+/**
+ * For clock_gettime(), which C11 doesn't have.
+ */
+#define _POSIX_C_SOURCE 200809L
 
 #include <time.h>
 #include "clock_wrapper.h"
@@ -35,7 +40,20 @@
 int __real_timespec_get(struct timespec *now, int base);
 
 /**
- * What the clock says now.
+ * Ask a clock of the system, in place of the function below.
+ *
+ * @param clockid_t clock
+ *   Which clock.
+ * @param struct timespec *now
+ *   Receives the time.
+ *
+ * @return int
+ *   0, or -1.
+ */
+int __real_clock_gettime(clockid_t clock, struct timespec *now);
+
+/**
+ * What the clocks say now.
  */
 static struct clock_plan current_plan;
 
@@ -51,4 +69,13 @@ int __wrap_timespec_get(struct timespec *now, int base) {
   }
   *now = current_plan.time;
   return current_plan.is_broken ? 0 : base;
+}
+
+/** {@inheritdoc} */
+int __wrap_clock_gettime(clockid_t clock, struct timespec *now) {
+  if (!current_plan.is_planned) {
+    return __real_clock_gettime(clock, now);
+  }
+  *now = current_plan.time;
+  return (current_plan.is_broken || clock != CLOCK_MONOTONIC) ? -1 : 0;
 }
