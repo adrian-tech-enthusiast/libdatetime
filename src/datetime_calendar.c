@@ -20,6 +20,7 @@
  * Each function that gets a date and time asks here first, so the others count with real days only.
  */
 
+#include <stdbool.h>
 #include <num.h>
 #include "datetime_calendar.h"
 
@@ -41,10 +42,10 @@
  * @param int year
  *   The year.
  *
- * @return int
- *   1 for a leap year; otherwise 0.
+ * @return bool
+ *   true for a leap year.
  */
-static int is_leap_year(int year) {
+static bool is_leap_year(int year) {
   // Every fourth year is one, but for the full centuries. Of those, only every
   // fourth is one.
   if (year % 100 == 0) {
@@ -82,21 +83,21 @@ static int get_month_length(int year, int month) {
  * @param int day
  *   The day.
  *
- * @return int
- *   1 when there is such a day from 0000-01-01 to 9999-12-31; otherwise 0.
+ * @return bool
+ *   true when there is such a day from 0000-01-01 to 9999-12-31.
  */
-static int is_real_day(int year, int month, int day) {
+static bool is_real_day(int year, int month, int day) {
   if (!num_is_int_between(year, 0, LAST_YEAR) || !num_is_int_between(month, 1, LAST_MONTH)) {
-    return 0;
+    return false;
   }
   int month_length = get_month_length(year, month);
   return num_is_int_between(day, 1, month_length);
 }
 
 /** {@inheritdoc} */
-int datetime_internal_is_real(const struct datetime *datetime) {
+bool datetime_internal_is_real(const struct datetime *datetime) {
   if (!is_real_day(datetime->year, datetime->month, datetime->day)) {
-    return 0;
+    return false;
   }
   return num_is_int_between(datetime->hour, 0, LAST_HOUR) && num_is_int_between(datetime->minute, 0, LAST_MINUTE);
 }
