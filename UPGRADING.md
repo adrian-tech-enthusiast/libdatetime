@@ -25,4 +25,4 @@ Now the days are NaN, and a date and time has the month 0, which every function 
 that sets a value for a wrong text before the call sets it after the call now. A text still stays as
 it was.
 
-The library has two headers now. Install all of them. Every result has the same bits as before.
+The library has three headers now. Install all of them. Every result has the same bits as before.

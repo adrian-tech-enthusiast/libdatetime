@@ -28,9 +28,11 @@ refused, and your program learns what is wrong with it.
   and `datetime_add_minutes()` gives the one that is some minutes later. Both are exact.
 - **As a text:** `datetime_format()` writes a date and time as `2026-12-23T09:05`, the form that
   `datetime_parse()` reads.
+- **The time now:** `datetime_write_now()` writes it in UTC with seconds, as `2026-12-31 14:30:05`,
+  for the lines of a log. It doesn't use `gmtime()`, which isn't safe with several threads.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and doesn't look at the
-  computer's clock, time zone or language. It keeps nothing between two calls, so several threads
-  can use it at the same time.
+  computer's time zone or language. Only `datetime_clock.h` looks at its clock. The library keeps
+  nothing between two calls, so several threads can use it at the same time.
 
 ## Standards and papers
 
@@ -46,7 +48,8 @@ What is different:
   library refuses all of them, and also `24:00` for the end of a day.
 - **No timestamp of the internet:**
   [RFC 3339](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6) asks for the seconds and the
-  time zone, and this form has neither.
+  time zone, and this form has neither. The text of `datetime_write_now()` has the seconds, and
+  `datetime_parse()` doesn't read it.
 - **The years 0000 to 9999:** Hinnant's algorithm goes further in both directions.
 - **The Gregorian calendar in all years,** as in ISO 8601: a day before October 15, 1582 has another
   date in most history books, because they use the Julian calendar for it.
@@ -71,12 +74,12 @@ The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases). These commands
 install version 1.4.0:
 
-1. Download the library and its two headers:
+1. Download the library and its three headers:
 
    ```bash
    VERSION=v1.4.0
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so -o /usr/local/lib/libdatetime.so
-   for header in datetime datetime_status_codes; do
+   for header in datetime datetime_status_codes datetime_clock; do
      sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libdatetime/$VERSION/include/$header.h -o /usr/local/include/$header.h
    done
    ```
@@ -188,6 +191,32 @@ It prints:
 Three days later: 2026-03-03T09:05.
 ```
 
+### Example: a line of a log
+
+```c
+#include <stdio.h>
+#include <stdlib.h>
+#include <datetime_clock.h>
+
+int main(void) {
+  char now[DATETIME_NOW_SIZE];
+  enum datetime_status status = datetime_write_now(now, sizeof(now));
+  if (status != DATETIME_OK) {
+    const char *reason = datetime_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
+    return EXIT_FAILURE;
+  }
+  printf("%s the program has started\n", now);
+  return EXIT_SUCCESS;
+}
+```
+
+It prints the time of its start, in UTC:
+
+```text
+2026-12-31 14:30:05 the program has started
+```
+
 ### Compiling
 
 Save the example as `my_program.c`, and link it with the library:
@@ -213,18 +242,25 @@ Each function is described in its header. The ones of [`include/datetime.h`](inc
 | `enum datetime_status datetime_add_minutes(const struct datetime *datetime, int64_t minutes, struct datetime *datetime_out)` | gives the date and time that is some minutes later |
 | `enum datetime_status datetime_format(const struct datetime *datetime, char *text_out, size_t size)` | writes a date and time as a text that `datetime_parse()` reads |
 
+The ones of [`include/datetime_clock.h`](include/datetime_clock.h):
+
+| Function | What it does |
+|---|---|
+| `enum datetime_status datetime_write_now(char *text_out, size_t size)` | writes the time now in UTC, such as `2026-12-31 14:30:05` |
+
 [`include/datetime_status_codes.h`](include/datetime_status_codes.h) has every answer, and
 `datetime_status_text()`, which gives the sentence for one.
 
 ## How it is built
 
-The library has four parts, one file each in `src/`:
+The library has five parts, one file each in `src/`:
 
 | File | Its part |
 |---|---|
 | `datetime_calendar.c` | which days and times there are: the leap years, and the length of each month |
 | `datetime_text.c` | a date and time as a text, and back: `datetime_parse()` and `datetime_format()` |
 | `datetime_days.c` | a date and time as minutes and as days since 1970-01-01, and back: `datetime_to_days()`, `datetime_from_days()`, and the functions for whole minutes |
+| `datetime_clock.c` | the time now |
 | `datetime_status_codes.c` | the sentence for each answer |
 
 This is the way of `datetime_parse()`:

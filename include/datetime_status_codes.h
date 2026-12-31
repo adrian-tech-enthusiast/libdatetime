@@ -56,6 +56,11 @@ enum datetime_status {
    * The result is before the year 0000 or after the year 9999.
    */
   DATETIME_TOO_LARGE = 5,
+
+  /**
+   * The computer's clock can't be read.
+   */
+  DATETIME_READ_FAILED = 6,
 };
 
 /**

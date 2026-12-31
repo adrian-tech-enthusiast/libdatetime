@@ -35,6 +35,8 @@ const char* datetime_status_text(enum datetime_status status) {
       return "The number of days is NaN or infinite.";
     case DATETIME_TOO_LARGE:
       return "The date is before the year 0000 or after the year 9999.";
+    case DATETIME_READ_FAILED:
+      return "The computer's clock can't be read.";
     default:
       return "This number is no status of libdatetime.";
   }
