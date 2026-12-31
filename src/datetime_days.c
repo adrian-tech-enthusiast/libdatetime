@@ -30,6 +30,7 @@
 
 #include <limits.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include "../include/datetime.h"
 #include "datetime_calendar.h"
@@ -278,6 +279,26 @@ static enum datetime_status check_datetime(const struct datetime *datetime) {
   return datetime_internal_is_real(datetime) ? DATETIME_OK : DATETIME_NO_SUCH_TIME;
 }
 
+/**
+ * Turn minutes into a date and time.
+ *
+ * @param int64_t minutes
+ *   The minutes since 1970-01-01T00:00: any number.
+ * @param struct datetime *datetime_out
+ *   Receives the date and time; its month is 0 when there is none.
+ *
+ * @return bool
+ *   true when the minute is one of the years 0000 to 9999.
+ */
+static bool from_minutes(int64_t minutes, struct datetime *datetime_out) {
+  if (minutes < FIRST_MINUTE || minutes >= END_MINUTE) {
+    *datetime_out = (struct datetime){.month = 0};
+    return false;
+  }
+  *datetime_out = split_minutes(minutes);
+  return true;
+}
+
 /** {@inheritdoc} */
 enum datetime_status datetime_to_days(const struct datetime *datetime, double *days_out) {
   if (days_out == NULL) {
@@ -290,6 +311,20 @@ enum datetime_status datetime_to_days(const struct datetime *datetime, double *d
   int64_t minutes = (status == DATETIME_OK) ? count_minutes(datetime) : 0;
   *days_out = (status == DATETIME_OK) ? (double)minutes / MINUTES_PER_DAY : (double)NAN;
   return status;
+}
+
+/** {@inheritdoc} */
+enum datetime_status datetime_text_to_days(const char *text, size_t length, double *days_out) {
+  if (days_out == NULL) {
+    return DATETIME_BAD_ARGUMENT;
+  }
+  struct datetime datetime;
+  enum datetime_status status = datetime_parse(text, length, &datetime);
+  if (status != DATETIME_OK) {
+    *days_out = (double)NAN;
+    return status;
+  }
+  return datetime_to_days(&datetime, days_out);
 }
 
 /** {@inheritdoc} */
@@ -307,4 +342,41 @@ enum datetime_status datetime_from_days(double days, struct datetime *datetime_o
   }
   *datetime_out = split_minutes((int64_t)minutes);
   return DATETIME_OK;
+}
+
+/** {@inheritdoc} */
+enum datetime_status datetime_minutes_between(const struct datetime *start, const struct datetime *end, int64_t *minutes_out) {
+  if (minutes_out == NULL) {
+    return DATETIME_BAD_ARGUMENT;
+  }
+  enum datetime_status status = check_datetime(start);
+  if (status == DATETIME_OK) {
+    status = check_datetime(end);
+  }
+  *minutes_out = (status == DATETIME_OK) ? count_minutes(end) - count_minutes(start) : 0;
+  return status;
+}
+
+/** {@inheritdoc} */
+enum datetime_status datetime_add_minutes(const struct datetime *datetime, int64_t minutes, struct datetime *datetime_out) {
+  if (datetime_out == NULL) {
+    return DATETIME_BAD_ARGUMENT;
+  }
+  enum datetime_status status = check_datetime(datetime);
+  if (status != DATETIME_OK) {
+    *datetime_out = (struct datetime){.month = 0};
+    return status;
+  }
+
+  // The result may be the date and time itself, so it is read before anything is written.
+  int64_t start_minutes = count_minutes(datetime);
+  *datetime_out = (struct datetime){.month = 0};
+
+  // No sum is too large for the type: a number above all minutes of the range is refused first.
+  int64_t largest_step = END_MINUTE - FIRST_MINUTE;
+  if (minutes > largest_step || minutes < -largest_step) {
+    return DATETIME_TOO_LARGE;
+  }
+  bool is_in_range = from_minutes(start_minutes + minutes, datetime_out);
+  return is_in_range ? DATETIME_OK : DATETIME_TOO_LARGE;
 }

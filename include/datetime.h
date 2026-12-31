@@ -17,16 +17,17 @@
  * @file datetime.h
  * @brief Read and write a date and time, and turn it into days and back.
  *
- * A program reads a date and time out of a text, counts with it as a number of days, turns the
- * result back into a date and time, and writes that as a text.
+ * A program reads a date and time out of a text, counts with it in whole minutes or in days, turns
+ * the result back into a date and time, and writes that as a text.
  *
  * What holds for all functions:
  *
  * - They keep nothing between two calls, ask for no memory and print nothing. So several threads
  *   can use them at the same time.
  * - Each one says how it ended: datetime_status_codes.h has every answer.
- * - After a refusal, a text stays as it was. The days become NaN, and a date and time gets the
- *   month 0, which every function refuses. So no program goes on with the result from before.
+ * - After a refusal, a text stays as it was. The days become NaN, the minutes 0, and a date and
+ *   time gets the month 0, which every function refuses. So no program goes on with the result from
+ *   before.
  * - The result may stand in the memory of the date or of the text that a function reads: it has
  *   read everything before it writes.
  *
@@ -41,6 +42,7 @@
 #define DATETIME_H
 
 #include <stddef.h>
+#include <stdint.h>
 #include "datetime_status_codes.h"
 
 /**
@@ -129,8 +131,8 @@ enum datetime_status datetime_parse(const char *text, size_t length, struct date
  *
  * Most times are no exact fraction of a day, such as 00:10. They are rounded once, to the nearest
  * double. So two differences of ten minutes can differ in their last digit: a program that compares
- * differences turns them into whole minutes first, with lround(1440 * difference).
- * datetime_from_days() gives the right minute back for every date and time.
+ * differences takes datetime_minutes_between(), which is exact. datetime_from_days() gives the
+ * right minute back for every date and time.
  *
  * The whole days follow days_from_civil() of Howard Hinnant's algorithms.
  *
@@ -144,6 +146,22 @@ enum datetime_status datetime_parse(const char *text, size_t length, struct date
  *   names; or DATETIME_BAD_ARGUMENT.
  */
 enum datetime_status datetime_to_days(const struct datetime *datetime, double *days_out);
+
+/**
+ * Read a date and time as the days from 1970-01-01T00:00: datetime_parse() and datetime_to_days()
+ * in one call.
+ *
+ * @param const char *text
+ *   The text, as datetime_parse() reads it.
+ * @param size_t length
+ *   The length of the text.
+ * @param double *days_out
+ *   Receives the days.
+ *
+ * @return enum datetime_status
+ *   As datetime_parse().
+ */
+enum datetime_status datetime_text_to_days(const char *text, size_t length, double *days_out);
 
 /**
  * Turn days back into a date and time: the way back of datetime_to_days().
@@ -166,6 +184,42 @@ enum datetime_status datetime_to_days(const struct datetime *datetime, double *d
  *   rounds to a minute before 0000-01-01T00:00 or after 9999-12-31T23:59; or DATETIME_BAD_ARGUMENT.
  */
 enum datetime_status datetime_from_days(double days, struct datetime *datetime_out);
+
+/**
+ * Count the minutes from one date and time to another one.
+ *
+ * The number is exact, so two of them can be compared with ==. Each day has 1440 minutes: there is
+ * no time zone and no daylight saving time in it.
+ *
+ * @param const struct datetime *start
+ *   The one from which the minutes are counted.
+ * @param const struct datetime *end
+ *   The other one.
+ * @param int64_t *minutes_out
+ *   Receives the minutes. They are negative when the end is before the start.
+ *
+ * @return enum datetime_status
+ *   DATETIME_OK, DATETIME_NO_SUCH_TIME or DATETIME_BAD_ARGUMENT.
+ */
+enum datetime_status datetime_minutes_between(const struct datetime *start, const struct datetime *end, int64_t *minutes_out);
+
+/**
+ * Give the date and time that is some minutes later.
+ *
+ * It is the way back of datetime_minutes_between(): the start and the minutes give the end.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time.
+ * @param int64_t minutes
+ *   How many minutes later. A negative number gives an earlier time.
+ * @param struct datetime *datetime_out
+ *   Receives the result. It may be the date and time itself.
+ *
+ * @return enum datetime_status
+ *   DATETIME_OK; DATETIME_NO_SUCH_TIME; DATETIME_TOO_LARGE when the result is before
+ *   0000-01-01T00:00 or after 9999-12-31T23:59; or DATETIME_BAD_ARGUMENT.
+ */
+enum datetime_status datetime_add_minutes(const struct datetime *datetime, int64_t minutes, struct datetime *datetime_out);
 
 /**
  * Write a date and time as the text that datetime_parse() reads,
