@@ -14,6 +14,11 @@ does, so `status == 1` finds only some of the mistakes. A comparison with 0 is s
 | `if (datetime_to_days(&datetime, &days) != 0)` | `if (datetime_to_days(&datetime, &days) != DATETIME_OK)`, and the same for the other two |
 | `DATETIME_BAD_FORMAT` | `DATETIME_WRONG_FORM`, and `DATETIME_BAD_ARGUMENT` for a pointer that is NULL |
 | `DATETIME_BAD_VALUE` | `DATETIME_NO_SUCH_TIME` |
+| `lround(1440 * (end_days - start_days))` | `datetime_minutes_between(&start, &end, &minutes)` |
+| `datetime_parse()`, and then `datetime_to_days()` | `datetime_text_to_days(text, length, &days)`, when only the days are needed |
+| `datetime_to_days()`, a sum, and `datetime_from_days()` | `datetime_add_minutes(&datetime, minutes, &later)` |
+
+The new functions in the last three rows are an offer: the old way works as before.
 
 **After a mistake, the result has changed.** In version 1, it was what the program had put there.
 Now the days are NaN, and a date and time has the month 0, which every function refuses. A program

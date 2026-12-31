@@ -27,6 +27,7 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -63,6 +64,13 @@ struct wrong_counts {
    * @var int to_minutes.
    */
   int to_minutes;
+
+  /**
+   * The days whose minutes from 0000-01-01T00:00 were counted wrong, or didn't lead there.
+   *
+   * @var int minutes.
+   */
+  int minutes;
 
   /**
    * The days that datetime_from_days() turned into something else.
@@ -145,6 +153,31 @@ static void check_days(const struct datetime *datetime, int whole_days, struct w
 }
 
 /**
+ * Count the minutes from the first one of all to a date and time, and add them to the first one.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time.
+ * @param int whole_days
+ *   The days from 1970-01-01 to its date.
+ * @param struct wrong_counts *wrong
+ *   Counts what is wrong.
+ */
+static void check_minutes(const struct datetime *datetime, int whole_days, struct wrong_counts *wrong) {
+  const struct datetime first = {0, 1, 1, 0, 0};
+  int64_t expected = (int64_t)(whole_days - FIRST_DAY) * MINUTES_PER_DAY + 60 * datetime->hour + datetime->minute;
+  int64_t minutes = -1;
+  enum datetime_status status = datetime_minutes_between(&first, datetime, &minutes);
+  if (status != DATETIME_OK || minutes != expected) {
+    wrong->minutes++;
+  }
+  struct datetime result = UNTOUCHED_DATE;
+  status = datetime_add_minutes(&first, expected, &result);
+  if (status != DATETIME_OK || !is_same_date(&result, datetime)) {
+    wrong->minutes++;
+  }
+}
+
+/**
  * Turn a date and time into its text, and back.
  *
  * @param const struct datetime *datetime
@@ -212,6 +245,7 @@ static int check_month(int year, int month, int first_days, struct wrong_counts 
     int minute_of_day = 7 * (whole_days - FIRST_DAY) % MINUTES_PER_DAY;
     const struct datetime datetime = {year, month, day, minute_of_day / 60, minute_of_day % 60};
     check_days(&datetime, whole_days, wrong);
+    check_minutes(&datetime, whole_days, wrong);
     check_text(&datetime, wrong);
   }
   const struct datetime behind_month = {year, month, month_length + 1, 12, 34};
@@ -230,6 +264,7 @@ int run_calendar_unit_tests(void) {
   }
   int failure_count = unit_test_report("datetime_to_days()", wrong.to_days == 0, "each day from 0000 to 9999 is one more than the day before");
   failure_count += unit_test_report("datetime_to_days()", wrong.to_minutes == 0, "a minute of each day from 0000 to 9999 is counted from its 00:00");
+  failure_count += unit_test_report("datetime_minutes_between()", wrong.minutes == 0, "a minute of each day from 0000 to 9999 is counted from the first one, and found again");
   failure_count += unit_test_report("datetime_from_days()", wrong.from_days == 0, "each day from 0000 to 9999 comes back with its minute");
   failure_count += unit_test_report("datetime_format()", wrong.format == 0, "each day from 0000 to 9999 has its text");
   failure_count += unit_test_report("datetime_parse()", wrong.parse == 0, "each day from 0000 to 9999 is read from its text");

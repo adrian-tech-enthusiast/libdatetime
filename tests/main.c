@@ -23,6 +23,7 @@
 #include "calendar_unit_tests.h"
 #include "damaged_text_unit_tests.h"
 #include "days_unit_tests.h"
+#include "minutes_unit_tests.h"
 #include "refusal_unit_tests.h"
 #include "status_unit_tests.h"
 #include "text_unit_tests.h"
@@ -37,6 +38,7 @@ int main(void) {
   static const struct unit_test_group groups[] = {
     {"a date and its text", run_text_unit_tests},
     {"a date and its days", run_days_unit_tests},
+    {"whole minutes", run_minutes_unit_tests},
     {"every day of 10,000 years", run_calendar_unit_tests},
     {"what the functions refuse", run_refusal_unit_tests},
     {"damaged texts", run_damaged_text_unit_tests},

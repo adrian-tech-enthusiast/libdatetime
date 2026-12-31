@@ -17,13 +17,15 @@ refused, and your program learns what is wrong with it.
   year.
 - **Two kinds of mistake:** a text of another form, and a day or time that doesn't exist. So your
   program can tell its user which one it is, and each answer has a sentence for that.
-- **Nothing old after a mistake:** the days become NaN, and a date gets the month 0, which every
-  function refuses. So no program goes on with the result from before.
+- **Nothing old after a mistake:** the days become NaN, the minutes 0, and a date gets the month 0,
+  which every function refuses. So no program goes on with the result from before.
 - **Out of a longer line:** you give the length, so the text needs no zero byte at its end.
 - **Days as a number:** `datetime_to_days()` counts from 1970-01-01, with the time as a fraction of
   the day. It knows no time zone, so the same date gives the same number wherever the computer is.
 - **Back again:** `datetime_from_days()` turns a number of days back into a date and time, rounded
-  to the nearest minute, so three days later is `datetime_to_days()`, `+ 3`, `datetime_from_days()`.
+  to the nearest minute.
+- **Whole minutes:** `datetime_minutes_between()` counts the minutes between two dates and times,
+  and `datetime_add_minutes()` gives the one that is some minutes later. Both are exact.
 - **As a text:** `datetime_format()` writes a date and time as `2026-12-23T09:05`, the form that
   `datetime_parse()` reads.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and doesn't look at the
@@ -102,41 +104,46 @@ with every instruction set of a 64-bit x86 machine.
 ### Example: the time between two dates
 
 ```c
+#include <inttypes.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <datetime.h>
 
 /**
- * Read a date and time, and count its days.
+ * Read a date and time, and say what is wrong with it.
  *
  * @param const char *text
  *   The date and time.
- * @param double *days_out
- *   Receives the days.
+ * @param struct datetime *datetime_out
+ *   Receives it.
  *
  * @return enum datetime_status
  *   DATETIME_OK, or what is wrong with the text.
  */
-static enum datetime_status read_days(const char *text, double *days_out) {
+static enum datetime_status read_date(const char *text, struct datetime *datetime_out) {
   size_t length = strlen(text);
-  struct datetime datetime;
-  enum datetime_status status = datetime_parse(text, length, &datetime);
+  enum datetime_status status = datetime_parse(text, length, datetime_out);
   if (status != DATETIME_OK) {
     const char *reason = datetime_status_text(status);
     fprintf(stderr, "Error: \"%s\": %s\n", text, reason);
-    return status;
   }
-  return datetime_to_days(&datetime, days_out);
+  return status;
 }
 
 int main(void) {
-  double start;
-  double end;
-  if (read_days("2024-02-28T18:00", &start) != DATETIME_OK || read_days("2024-03-01T06:00", &end) != DATETIME_OK) {
+  struct datetime start;
+  struct datetime end;
+  if (read_date("2024-02-28T18:00", &start) != DATETIME_OK || read_date("2024-03-01T06:00", &end) != DATETIME_OK) {
     return EXIT_FAILURE;
   }
-  printf("%.2f days lie between them.\n", end - start);
+  int64_t minutes;
+  enum datetime_status status = datetime_minutes_between(&start, &end, &minutes);
+  if (status != DATETIME_OK) {
+    return EXIT_FAILURE;
+  }
+  printf("%" PRId64 " hours lie between them.\n", minutes / 60);
   return EXIT_SUCCESS;
 }
 ```
@@ -144,7 +151,7 @@ int main(void) {
 It prints:
 
 ```text
-1.50 days lie between them.
+36 hours lie between them.
 ```
 
 With `2024-02-30T06:00` in it, the program says that there is no such day, and ends with an error.
@@ -152,20 +159,16 @@ With `2024-02-30T06:00` in it, the program says that there is no such day, and e
 ### Example: three days later
 
 ```c
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <datetime.h>
 
 int main(void) {
   struct datetime start = {.year = 2026, .month = 2, .day = 28, .hour = 9, .minute = 5};
-  double days;
-  enum datetime_status status = datetime_to_days(&start, &days);
-  if (status != DATETIME_OK) {
-    return EXIT_FAILURE;
-  }
-  double later_days = days + 3.0;
+  int64_t three_days = 3 * 24 * 60;
   struct datetime later;
-  status = datetime_from_days(later_days, &later);
+  enum datetime_status status = datetime_add_minutes(&start, three_days, &later);
   if (status != DATETIME_OK) {
     return EXIT_FAILURE;
   }
@@ -193,9 +196,8 @@ Save the example as `my_program.c`, and link it with the library:
 gcc -o my_program my_program.c -ldatetime
 ```
 
-A program that compares differences of days turns them into whole minutes first, with
-`lround(1440 * difference)`, because most times are no exact fraction of a day. `lround()` is a
-function of the mathematical library, so such a program needs `-lm` at the end of this command.
+A program that compares two differences takes `datetime_minutes_between()`, which is exact. The days
+of `datetime_to_days()` aren't, because most times are no exact fraction of a day.
 
 ## API
 
@@ -205,7 +207,10 @@ Each function is described in its header. The ones of [`include/datetime.h`](inc
 |---|---|
 | `enum datetime_status datetime_parse(const char *text, size_t length, struct datetime *datetime_out)` | reads a date and time from a text, or says what is wrong with it |
 | `enum datetime_status datetime_to_days(const struct datetime *datetime, double *days_out)` | counts the days from 1970-01-01 to a date and time |
+| `enum datetime_status datetime_text_to_days(const char *text, size_t length, double *days_out)` | does both in one call |
 | `enum datetime_status datetime_from_days(double days, struct datetime *datetime_out)` | turns days since 1970-01-01 back into a date and time |
+| `enum datetime_status datetime_minutes_between(const struct datetime *start, const struct datetime *end, int64_t *minutes_out)` | counts the minutes from one date and time to another one |
+| `enum datetime_status datetime_add_minutes(const struct datetime *datetime, int64_t minutes, struct datetime *datetime_out)` | gives the date and time that is some minutes later |
 | `enum datetime_status datetime_format(const struct datetime *datetime, char *text_out, size_t size)` | writes a date and time as a text that `datetime_parse()` reads |
 
 [`include/datetime_status_codes.h`](include/datetime_status_codes.h) has every answer, and
@@ -219,7 +224,7 @@ The library has four parts, one file each in `src/`:
 |---|---|
 | `datetime_calendar.c` | which days and times there are: the leap years, and the length of each month |
 | `datetime_text.c` | a date and time as a text, and back: `datetime_parse()` and `datetime_format()` |
-| `datetime_days.c` | a date and time as days since 1970-01-01, and back: `datetime_to_days()` and `datetime_from_days()` |
+| `datetime_days.c` | a date and time as minutes and as days since 1970-01-01, and back: `datetime_to_days()`, `datetime_from_days()`, and the functions for whole minutes |
 | `datetime_status_codes.c` | the sentence for each answer |
 
 This is the way of `datetime_parse()`:
