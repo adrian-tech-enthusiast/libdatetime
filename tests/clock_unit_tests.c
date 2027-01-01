@@ -27,6 +27,7 @@
 #include <test.h>
 #include "../include/datetime.h"
 #include "../include/datetime_clock.h"
+#include "../include/datetime_logger.h"
 #include "clock_unit_tests.h"
 #include "clock_wrapper.h"
 #include "test_dates.h"
@@ -146,6 +147,28 @@ static int check_real_time(void) {
 }
 
 /**
+ * Hand over the time as a logger asks for it: with a function of this type.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_log_time(void) {
+  bool (*write_time)(char *text_out, size_t size) = datetime_write_log_time;
+  const struct clock_plan plan = {.is_planned = true, .time = {.tv_sec = 1798727405}};
+  clock_wrapper_plan(&plan);
+  char text[DATETIME_NOW_SIZE] = "?";
+  bool is_written = write_time(text, sizeof(text));
+  bool is_right = is_written && strcmp(text, "2026-12-31 14:30:05") == 0;
+  int failure_count = unit_test_report("datetime_write_log_time()", is_right, "the time of a log is there");
+  const struct clock_plan broken = {.is_planned = true, .is_broken = true};
+  clock_wrapper_plan(&broken);
+  char untouched[DATETIME_NOW_SIZE] = "?";
+  is_written = write_time(untouched, sizeof(untouched));
+  is_right = !is_written && strcmp(untouched, "?") == 0;
+  return failure_count + unit_test_report("datetime_write_log_time()", is_right, "a clock that can't be read has no time");
+}
+
+/**
  * Set the clocks.
  *
  * @param time_t seconds
@@ -235,6 +258,7 @@ int run_clock_unit_tests(void) {
     failure_count += check_known_time(&now_tests[i]);
   }
   failure_count += check_refused_now();
+  failure_count += check_log_time();
   failure_count += check_real_time();
   failure_count += check_known_seconds();
   failure_count += check_no_seconds();

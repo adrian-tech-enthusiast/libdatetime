@@ -30,6 +30,7 @@ refused, and your program learns what is wrong with it.
   `datetime_parse()` reads.
 - **The time now:** `datetime_write_now()` writes it in UTC with seconds, as `2026-12-31 14:30:05`,
   for the lines of a log. It doesn't use `gmtime()`, which isn't safe with several threads.
+  `datetime_write_log_time()` is the same for a logger that asks for a yes or no.
 - **A stopwatch:** `datetime_start_stopwatch()` and `datetime_elapsed_seconds()` measure how long
   something took. Nobody can set their clock, so a change of the computer's time does no harm.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and doesn't look at the
@@ -78,13 +79,13 @@ The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases). These commands
 install version 1.4.0:
 
-1. Download the library and its three headers:
+1. Download the library and its four headers:
 
    ```bash
    VERSION=v1.4.0
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so.1 -o /usr/local/lib/libdatetime.so.1
    sudo ln -sf libdatetime.so.1 /usr/local/lib/libdatetime.so
-   for header in datetime datetime_status_codes datetime_clock; do
+   for header in datetime datetime_status_codes datetime_clock datetime_logger; do
      sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libdatetime/$VERSION/include/$header.h -o /usr/local/include/$header.h
    done
    ```
@@ -260,6 +261,14 @@ The ones of [`include/datetime_clock.h`](include/datetime_clock.h):
 | `enum datetime_status datetime_write_now(char *text_out, size_t size)` | writes the time now in UTC, such as `2026-12-31 14:30:05` |
 | `struct datetime_stopwatch datetime_start_stopwatch(void)` | starts a stopwatch, which no change of the computer's time disturbs |
 | `double datetime_elapsed_seconds(const struct datetime_stopwatch *stopwatch)` | the seconds since then; NaN for a stopwatch that nobody has started |
+
+The one of [`include/datetime_logger.h`](include/datetime_logger.h), for a logger that asks for the
+time, such as [liblogger](https://github.com/adrian-tech-enthusiast/liblogger). A program calls
+`logger_set_time(datetime_write_log_time)` once, and neither library has to know the other:
+
+| Function | What it does |
+|---|---|
+| `bool datetime_write_log_time(char *text_out, size_t size)` | writes the time as `datetime_write_now()` does, and says whether it is there |
 
 [`include/datetime_status_codes.h`](include/datetime_status_codes.h) has every answer, and
 `datetime_status_text()`, which gives the sentence for one.
