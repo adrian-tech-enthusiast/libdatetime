@@ -25,6 +25,7 @@
 #include <string.h>
 #include <time.h>
 #include <test.h>
+#include <test_arrays.h>
 #include "../include/datetime.h"
 #include "../include/datetime_clock.h"
 #include "../include/datetime_logger.h"
@@ -82,52 +83,52 @@ static const struct now_test now_tests[] = {
  * @param const struct now_test *test
  *   The time and its text.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_known_time(const struct now_test *test) {
+static size_t check_known_time(const struct now_test *test) {
   const struct clock_plan plan = {.is_planned = true, .time = {.tv_sec = (time_t)test->seconds, .tv_nsec = 999999999}};
   clock_wrapper_plan(&plan);
   char text[ROOM_SIZE];
-  unit_test_mark_values(text, ROOM_SIZE, 1);
+  unit_test_mark_bytes(text, sizeof(text));
   enum datetime_status status = datetime_write_now(text, DATETIME_NOW_SIZE);
   if (test->text == NULL) {
-    size_t change_count = unit_test_count_changes(text, ROOM_SIZE, 1);
-    return unit_test_report("datetime_write_now()", status == DATETIME_TOO_LARGE && change_count == 0, test->name);
+    size_t change_count = unit_test_count_changed_bytes(text, sizeof(text));
+    return unit_test_report("datetime_write_now()", test->name, status == DATETIME_TOO_LARGE && change_count == 0);
   }
-  size_t change_count = unit_test_count_changes(text + DATETIME_NOW_SIZE, ROOM_SIZE - DATETIME_NOW_SIZE, 1);
+  size_t change_count = unit_test_count_changed_bytes(text + DATETIME_NOW_SIZE, (ROOM_SIZE - DATETIME_NOW_SIZE) * 1);
   bool is_right = (status == DATETIME_OK && memcmp(text, test->text, DATETIME_NOW_SIZE) == 0);
-  return unit_test_report("datetime_write_now()", is_right && change_count == 0, test->name);
+  return unit_test_report("datetime_write_now()", test->name, is_right && change_count == 0);
 }
 
 /**
  * Ask in a wrong way, and ask a clock that can't be read.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_refused_now(void) {
+static size_t check_refused_now(void) {
   const struct clock_plan broken = {.is_planned = true, .is_broken = true};
   clock_wrapper_plan(&broken);
   char text[ROOM_SIZE];
-  unit_test_mark_values(text, ROOM_SIZE, 1);
+  unit_test_mark_bytes(text, sizeof(text));
   enum datetime_status status = datetime_write_now(text, sizeof(text));
-  size_t change_count = unit_test_count_changes(text, ROOM_SIZE, 1);
-  int failure_count = unit_test_report("datetime_write_now()", status == DATETIME_READ_FAILED && change_count == 0, "a clock that can't be read");
+  size_t change_count = unit_test_count_changed_bytes(text, sizeof(text));
+  size_t failure_count = unit_test_report("datetime_write_now()", "a clock that can't be read", status == DATETIME_READ_FAILED && change_count == 0);
   status = datetime_write_now(text, DATETIME_NOW_SIZE - 1);
-  change_count = unit_test_count_changes(text, ROOM_SIZE, 1);
-  failure_count += unit_test_report("datetime_write_now()", status == DATETIME_BAD_ARGUMENT && change_count == 0, "a buffer without room for the zero byte");
+  change_count = unit_test_count_changed_bytes(text, sizeof(text));
+  failure_count += unit_test_report("datetime_write_now()", "a buffer without room for the zero byte", status == DATETIME_BAD_ARGUMENT && change_count == 0);
   status = datetime_write_now(NULL, DATETIME_NOW_SIZE);
-  return failure_count + unit_test_report("datetime_write_now()", status == DATETIME_BAD_ARGUMENT, "a NULL buffer");
+  return failure_count + unit_test_report("datetime_write_now()", "a NULL buffer", status == DATETIME_BAD_ARGUMENT);
 }
 
 /**
  * Write the time of the real clock, and compare it with what the system says before and after.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_real_time(void) {
+static size_t check_real_time(void) {
   const struct clock_plan none = {.is_planned = false};
   clock_wrapper_plan(&none);
   char text[DATETIME_NOW_SIZE] = "?";
@@ -143,29 +144,29 @@ static int check_real_time(void) {
 
   // time() can be some milliseconds late, and the days are rounded.
   bool is_right = (seconds > (double)before - 2.0 && seconds < (double)after + 2.0);
-  return unit_test_report("datetime_write_now()", status == DATETIME_OK && days_status == DATETIME_OK && is_right, "the time of the real clock");
+  return unit_test_report("datetime_write_now()", "the time of the real clock", status == DATETIME_OK && days_status == DATETIME_OK && is_right);
 }
 
 /**
  * Hand over the time as a logger asks for it: with a function of this type.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_log_time(void) {
+static size_t check_log_time(void) {
   bool (*write_time)(char *text_out, size_t size) = datetime_write_log_time;
   const struct clock_plan plan = {.is_planned = true, .time = {.tv_sec = 1798727405}};
   clock_wrapper_plan(&plan);
   char text[DATETIME_NOW_SIZE] = "?";
   bool is_written = write_time(text, sizeof(text));
   bool is_right = is_written && strcmp(text, "2026-12-31 14:30:05") == 0;
-  int failure_count = unit_test_report("datetime_write_log_time()", is_right, "the time of a log is there");
+  size_t failure_count = unit_test_report("datetime_write_log_time()", "the time of a log is there", is_right);
   const struct clock_plan broken = {.is_planned = true, .is_broken = true};
   clock_wrapper_plan(&broken);
   char untouched[DATETIME_NOW_SIZE] = "?";
   is_written = write_time(untouched, sizeof(untouched));
   is_right = !is_written && strcmp(untouched, "?") == 0;
-  return failure_count + unit_test_report("datetime_write_log_time()", is_right, "a clock that can't be read has no time");
+  return failure_count + unit_test_report("datetime_write_log_time()", "a clock that can't be read has no time", is_right);
 }
 
 /**
@@ -184,60 +185,60 @@ static void set_clocks(time_t seconds, long nanoseconds) {
 /**
  * Measure times that are known, with clocks that the test sets.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_known_seconds(void) {
+static size_t check_known_seconds(void) {
   set_clocks(100, 750000000);
   struct datetime_stopwatch stopwatch = datetime_start_stopwatch();
   double seconds = datetime_elapsed_seconds(&stopwatch);
-  int failure_count = unit_test_report("datetime_elapsed_seconds()", seconds == 0.0, "no time");
+  size_t failure_count = unit_test_report("datetime_elapsed_seconds()", "no time", seconds == 0.0);
   set_clocks(103, 0);
   seconds = datetime_elapsed_seconds(&stopwatch);
-  failure_count += unit_test_report("datetime_elapsed_seconds()", seconds == 2.25, "fewer nanoseconds than at the start");
+  failure_count += unit_test_report("datetime_elapsed_seconds()", "fewer nanoseconds than at the start", seconds == 2.25);
   struct datetime_stopwatch copy = stopwatch;
   set_clocks(1000000100, 875000000);
   seconds = datetime_elapsed_seconds(&stopwatch);
-  failure_count += unit_test_report("datetime_elapsed_seconds()", seconds == 1000000000.125, "30 years, and it still goes on");
+  failure_count += unit_test_report("datetime_elapsed_seconds()", "30 years, and it still goes on", seconds == 1000000000.125);
   seconds = datetime_elapsed_seconds(&copy);
-  return failure_count + unit_test_report("datetime_elapsed_seconds()", seconds == 1000000000.125, "a copy of the stopwatch");
+  return failure_count + unit_test_report("datetime_elapsed_seconds()", "a copy of the stopwatch", seconds == 1000000000.125);
 }
 
 /**
  * Ask a stopwatch that can't tell the time.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_no_seconds(void) {
+static size_t check_no_seconds(void) {
   double seconds = datetime_elapsed_seconds(NULL);
   bool has_none = isnan(seconds);
-  int failure_count = unit_test_report("datetime_elapsed_seconds()", has_none, "a NULL stopwatch");
+  size_t failure_count = unit_test_report("datetime_elapsed_seconds()", "a NULL stopwatch", has_none);
   const struct datetime_stopwatch nothing = {0};
   seconds = datetime_elapsed_seconds(&nothing);
   has_none = isnan(seconds);
-  failure_count += unit_test_report("datetime_elapsed_seconds()", has_none, "a stopwatch that nobody has started");
+  failure_count += unit_test_report("datetime_elapsed_seconds()", "a stopwatch that nobody has started", has_none);
   set_clocks(100, 0);
   struct datetime_stopwatch stopwatch = datetime_start_stopwatch();
   const struct clock_plan broken = {.is_planned = true, .is_broken = true, .time = {.tv_sec = 200}};
   clock_wrapper_plan(&broken);
   seconds = datetime_elapsed_seconds(&stopwatch);
   has_none = isnan(seconds);
-  failure_count += unit_test_report("datetime_elapsed_seconds()", has_none, "a clock that can't be read any more");
+  failure_count += unit_test_report("datetime_elapsed_seconds()", "a clock that can't be read any more", has_none);
   stopwatch = datetime_start_stopwatch();
   set_clocks(300, 0);
   seconds = datetime_elapsed_seconds(&stopwatch);
   has_none = isnan(seconds);
-  return failure_count + unit_test_report("datetime_elapsed_seconds()", has_none, "a clock that couldn't be read at the start");
+  return failure_count + unit_test_report("datetime_elapsed_seconds()", "a clock that couldn't be read at the start", has_none);
 }
 
 /**
  * Measure with the real clock: it never goes back.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_real_seconds(void) {
+static size_t check_real_seconds(void) {
   const struct clock_plan none = {.is_planned = false};
   clock_wrapper_plan(&none);
   struct datetime_stopwatch stopwatch = datetime_start_stopwatch();
@@ -248,12 +249,12 @@ static int check_real_seconds(void) {
     backward_count += (seconds >= last) ? 0 : 1;
     last = seconds;
   }
-  return unit_test_report("datetime_elapsed_seconds()", backward_count == 0 && last > 0.0 && last < 600.0, "the real clock goes on, and never back");
+  return unit_test_report("datetime_elapsed_seconds()", "the real clock goes on, and never back", backward_count == 0 && last > 0.0 && last < 600.0);
 }
 
 /** {@inheritdoc} */
-int run_clock_unit_tests(void) {
-  int failure_count = 0;
+size_t run_clock_unit_tests(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(now_tests) / sizeof(now_tests[0]); i++) {
     failure_count += check_known_time(&now_tests[i]);
   }
@@ -263,5 +264,5 @@ int run_clock_unit_tests(void) {
   failure_count += check_known_seconds();
   failure_count += check_no_seconds();
   failure_count += check_real_seconds();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

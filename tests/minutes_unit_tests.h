@@ -21,12 +21,14 @@
 #ifndef MINUTES_UNIT_TESTS_H
 #define MINUTES_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Count the minutes between two dates and times, and add minutes to one.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_minutes_unit_tests(void);
+size_t run_minutes_unit_tests(void);
 
 #endif // MINUTES_UNIT_TESTS_H

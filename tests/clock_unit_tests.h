@@ -21,12 +21,14 @@
 #ifndef CLOCK_UNIT_TESTS_H
 #define CLOCK_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Write the time now and measure one, with a clock that the tests set and with the real one.
  *
- * @return int
- *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_clock_unit_tests(void);
+size_t run_clock_unit_tests(void);
 
 #endif // CLOCK_UNIT_TESTS_H

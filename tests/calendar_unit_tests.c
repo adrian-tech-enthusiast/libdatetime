@@ -29,7 +29,6 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <test.h>
 #include "../include/datetime.h"
@@ -254,7 +253,7 @@ static int check_month(int year, int month, int first_days, struct wrong_counts 
 }
 
 /** {@inheritdoc} */
-int run_calendar_unit_tests(void) {
+size_t run_calendar_unit_tests(void) {
   struct wrong_counts wrong = {0};
   int whole_days = FIRST_DAY;
   for (int year = 0; year <= 9999; year++) {
@@ -262,12 +261,12 @@ int run_calendar_unit_tests(void) {
       whole_days = check_month(year, month, whole_days, &wrong);
     }
   }
-  int failure_count = unit_test_report("datetime_to_days()", wrong.to_days == 0, "each day from 0000 to 9999 is one more than the day before");
-  failure_count += unit_test_report("datetime_to_days()", wrong.to_minutes == 0, "a minute of each day from 0000 to 9999 is counted from its 00:00");
-  failure_count += unit_test_report("datetime_minutes_between()", wrong.minutes == 0, "a minute of each day from 0000 to 9999 is counted from the first one, and found again");
-  failure_count += unit_test_report("datetime_from_days()", wrong.from_days == 0, "each day from 0000 to 9999 comes back with its minute");
-  failure_count += unit_test_report("datetime_format()", wrong.format == 0, "each day from 0000 to 9999 has its text");
-  failure_count += unit_test_report("datetime_parse()", wrong.parse == 0, "each day from 0000 to 9999 is read from its text");
-  failure_count += unit_test_report("the day after a month's last one", wrong.behind_month == 0, "is refused in each month");
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  size_t failure_count = unit_test_report("datetime_to_days()", "each day from 0000 to 9999 is one more than the day before", wrong.to_days == 0);
+  failure_count += unit_test_report("datetime_to_days()", "a minute of each day from 0000 to 9999 is counted from its 00:00", wrong.to_minutes == 0);
+  failure_count += unit_test_report("datetime_minutes_between()", "a minute of each day from 0000 to 9999 is counted from the first one, and found again", wrong.minutes == 0);
+  failure_count += unit_test_report("datetime_from_days()", "each day from 0000 to 9999 comes back with its minute", wrong.from_days == 0);
+  failure_count += unit_test_report("datetime_format()", "each day from 0000 to 9999 has its text", wrong.format == 0);
+  failure_count += unit_test_report("datetime_parse()", "each day from 0000 to 9999 is read from its text", wrong.parse == 0);
+  failure_count += unit_test_report("the day after a month's last one", "is refused in each month", wrong.behind_month == 0);
+  return failure_count;
 }

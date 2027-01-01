@@ -21,12 +21,14 @@
 #ifndef DAYS_UNIT_TESTS_H
 #define DAYS_UNIT_TESTS_H
 
+#include <stddef.h>
+
 /**
  * Run them.
  *
- * @return int
- *   EXIT_SUCCESS when all of them pass, otherwise EXIT_FAILURE.
+ * @return size_t
+ *   The number of failed checks.
  */
-int run_days_unit_tests(void);
+size_t run_days_unit_tests(void);
 
 #endif // DAYS_UNIT_TESTS_H

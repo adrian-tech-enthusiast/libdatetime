@@ -143,19 +143,19 @@ static bool is_later_by(const struct datetime *start, int64_t minutes, const str
 /**
  * Go from the start to the end of each test, and back.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_known_minutes(void) {
-  int failure_count = 0;
+static size_t check_known_minutes(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(minutes_tests) / sizeof(minutes_tests[0]); i++) {
     const struct minutes_test *test = &minutes_tests[i];
     bool is_right = are_minutes_between(&test->start, &test->end, test->minutes);
     bool is_right_back = are_minutes_between(&test->end, &test->start, -test->minutes);
-    failure_count += unit_test_report("datetime_minutes_between()", is_right && is_right_back, test->name);
+    failure_count += unit_test_report("datetime_minutes_between()", test->name, is_right && is_right_back);
     is_right = is_later_by(&test->start, test->minutes, &test->end);
     is_right_back = is_later_by(&test->end, -test->minutes, &test->start);
-    failure_count += unit_test_report("datetime_add_minutes()", is_right && is_right_back, test->name);
+    failure_count += unit_test_report("datetime_add_minutes()", test->name, is_right && is_right_back);
   }
   return failure_count;
 }
@@ -163,17 +163,17 @@ static int check_known_minutes(void) {
 /**
  * Add minutes that lead out of the range.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_outside(void) {
-  int failure_count = 0;
+static size_t check_outside(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(outside_tests) / sizeof(outside_tests[0]); i++) {
     const struct minutes_test *test = &outside_tests[i];
     struct datetime result = UNTOUCHED_DATE;
     enum datetime_status status = datetime_add_minutes(&test->start, test->minutes, &result);
     bool is_refused = (status == DATETIME_TOO_LARGE && is_no_date(&result));
-    failure_count += unit_test_report("datetime_add_minutes()", is_refused, test->name);
+    failure_count += unit_test_report("datetime_add_minutes()", test->name, is_refused);
   }
   return failure_count;
 }
@@ -181,52 +181,52 @@ static int check_outside(void) {
 /**
  * Leave out each argument, and give a date that nobody has filled, one at a time.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_wrong_calls(void) {
+static size_t check_wrong_calls(void) {
   const struct datetime right = {2026, 12, 23, 9, 5};
   const struct datetime nothing = {0};
   int64_t minutes = UNTOUCHED_MINUTES;
   enum datetime_status status = datetime_minutes_between(NULL, &right, &minutes);
-  int failure_count = unit_test_report("datetime_minutes_between()", status == DATETIME_BAD_ARGUMENT && minutes == 0, "a NULL start");
+  size_t failure_count = unit_test_report("datetime_minutes_between()", "a NULL start", status == DATETIME_BAD_ARGUMENT && minutes == 0);
   minutes = UNTOUCHED_MINUTES;
   status = datetime_minutes_between(&right, NULL, &minutes);
-  failure_count += unit_test_report("datetime_minutes_between()", status == DATETIME_BAD_ARGUMENT && minutes == 0, "a NULL end");
+  failure_count += unit_test_report("datetime_minutes_between()", "a NULL end", status == DATETIME_BAD_ARGUMENT && minutes == 0);
   minutes = UNTOUCHED_MINUTES;
   status = datetime_minutes_between(&nothing, &right, &minutes);
-  failure_count += unit_test_report("datetime_minutes_between()", status == DATETIME_NO_SUCH_TIME && minutes == 0, "a start that nobody has filled");
+  failure_count += unit_test_report("datetime_minutes_between()", "a start that nobody has filled", status == DATETIME_NO_SUCH_TIME && minutes == 0);
   minutes = UNTOUCHED_MINUTES;
   status = datetime_minutes_between(&right, &nothing, &minutes);
-  failure_count += unit_test_report("datetime_minutes_between()", status == DATETIME_NO_SUCH_TIME && minutes == 0, "an end that nobody has filled");
+  failure_count += unit_test_report("datetime_minutes_between()", "an end that nobody has filled", status == DATETIME_NO_SUCH_TIME && minutes == 0);
   status = datetime_minutes_between(&right, &right, NULL);
-  failure_count += unit_test_report("datetime_minutes_between()", status == DATETIME_BAD_ARGUMENT, "a NULL result");
+  failure_count += unit_test_report("datetime_minutes_between()", "a NULL result", status == DATETIME_BAD_ARGUMENT);
   struct datetime result = UNTOUCHED_DATE;
   status = datetime_add_minutes(NULL, 1, &result);
   bool is_refused = (status == DATETIME_BAD_ARGUMENT && is_no_date(&result));
-  failure_count += unit_test_report("datetime_add_minutes()", is_refused, "a NULL date");
+  failure_count += unit_test_report("datetime_add_minutes()", "a NULL date", is_refused);
   result = right;
   status = datetime_add_minutes(&nothing, 1, &result);
   is_refused = (status == DATETIME_NO_SUCH_TIME && is_no_date(&result));
-  failure_count += unit_test_report("datetime_add_minutes()", is_refused, "a date that nobody has filled");
+  failure_count += unit_test_report("datetime_add_minutes()", "a date that nobody has filled", is_refused);
   status = datetime_add_minutes(&right, 1, NULL);
-  return failure_count + unit_test_report("datetime_add_minutes()", status == DATETIME_BAD_ARGUMENT, "a NULL result");
+  return failure_count + unit_test_report("datetime_add_minutes()", "a NULL result", status == DATETIME_BAD_ARGUMENT);
 }
 
 /**
  * Write the minutes into the memory of the date that is read, at each place where they fit.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_shared_memory(void) {
+static size_t check_shared_memory(void) {
   const struct datetime start = {2026, 12, 31, 23, 55};
   const struct datetime end = {2027, 1, 1, 0, 5};
 
   // The size of two dates is one of whole numbers of minutes too, and that of one date isn't.
   void *memory = malloc(2 * sizeof(end));
   if (memory == NULL) {
-    return unit_test_report("datetime_minutes_between()", false, "the memory for the test is there");
+    return unit_test_report("datetime_minutes_between()", "the memory for the test is there", false);
   }
   struct datetime *datetime = memory;
   int64_t *places = memory;
@@ -240,21 +240,21 @@ static int check_shared_memory(void) {
     wrong_count += (status == DATETIME_OK && places[i] == 10) ? 0 : 1;
   }
   free(memory);
-  return unit_test_report("datetime_minutes_between()", wrong_count == 0, "the minutes at each place in the memory of a date");
+  return unit_test_report("datetime_minutes_between()", "the minutes at each place in the memory of a date", wrong_count == 0);
 }
 
 /**
  * Write the later date and time into the memory of the first one.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_same_date(void) {
+static size_t check_same_date(void) {
   const struct datetime later = {2027, 1, 1, 0, 5};
   struct datetime datetime = {2026, 12, 31, 23, 55};
   enum datetime_status status = datetime_add_minutes(&datetime, 10, &datetime);
   bool is_right = (status == DATETIME_OK && is_same_date(&datetime, &later));
-  return unit_test_report("datetime_add_minutes()", is_right, "the result in the memory of the date");
+  return unit_test_report("datetime_add_minutes()", "the result in the memory of the date", is_right);
 }
 
 /**
@@ -265,10 +265,10 @@ static int check_same_date(void) {
  * @param const char *name
  *   What the text is.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_text_days(const char *text, const char *name) {
+static size_t check_text_days(const char *text, const char *name) {
   size_t length = (text != NULL) ? strlen(text) : 0;
   struct datetime datetime;
   enum datetime_status expected = datetime_parse(text, length, &datetime);
@@ -277,41 +277,41 @@ static int check_text_days(const char *text, const char *name) {
   double days = UNTOUCHED_DAYS;
   enum datetime_status status = datetime_text_to_days(text, length, &days);
   bool is_right = (status == expected && unit_test_is_same_number(days, expected_days));
-  return unit_test_report("datetime_text_to_days()", is_right, name);
+  return unit_test_report("datetime_text_to_days()", name, is_right);
 }
 
 /**
  * Read texts as days.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_texts(void) {
+static size_t check_texts(void) {
   double days = UNTOUCHED_DAYS;
   enum datetime_status status = datetime_text_to_days("1970-01-02T06:00", TEXT_LENGTH, &days);
-  int failure_count = unit_test_report("datetime_text_to_days()", status == DATETIME_OK && days == 1.25, "a day and six hours are 1.25");
+  size_t failure_count = unit_test_report("datetime_text_to_days()", "a day and six hours are 1.25", status == DATETIME_OK && days == 1.25);
   days = UNTOUCHED_DAYS;
   status = datetime_text_to_days("1970-01-02 06:00", TEXT_LENGTH, &days);
   bool is_refused = (status == DATETIME_WRONG_FORM && isnan(days));
-  failure_count += unit_test_report("datetime_text_to_days()", is_refused, "a space in place of the T");
+  failure_count += unit_test_report("datetime_text_to_days()", "a space in place of the T", is_refused);
   days = UNTOUCHED_DAYS;
   status = datetime_text_to_days("2026-02-30T06:00", TEXT_LENGTH, &days);
   is_refused = (status == DATETIME_NO_SUCH_TIME && isnan(days));
-  failure_count += unit_test_report("datetime_text_to_days()", is_refused, "February 30");
+  failure_count += unit_test_report("datetime_text_to_days()", "February 30", is_refused);
   status = datetime_text_to_days("1970-01-02T06:00", TEXT_LENGTH, NULL);
-  failure_count += unit_test_report("datetime_text_to_days()", status == DATETIME_BAD_ARGUMENT, "a NULL result");
+  failure_count += unit_test_report("datetime_text_to_days()", "a NULL result", status == DATETIME_BAD_ARGUMENT);
   failure_count += check_text_days("9999-12-31T23:59", "the last minute, as with the two functions");
   failure_count += check_text_days("", "an empty text, as with the two functions");
   return failure_count + check_text_days(NULL, "a NULL text, as with the two functions");
 }
 
 /** {@inheritdoc} */
-int run_minutes_unit_tests(void) {
-  int failure_count = check_known_minutes();
+size_t run_minutes_unit_tests(void) {
+  size_t failure_count = check_known_minutes();
   failure_count += check_outside();
   failure_count += check_wrong_calls();
   failure_count += check_shared_memory();
   failure_count += check_same_date();
   failure_count += check_texts();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

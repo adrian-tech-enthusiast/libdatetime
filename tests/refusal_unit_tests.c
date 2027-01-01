@@ -22,8 +22,8 @@
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdlib.h>
 #include <test.h>
+#include <test_arrays.h>
 #include "../include/datetime.h"
 #include "refusal_unit_tests.h"
 #include "test_dates.h"
@@ -169,15 +169,15 @@ static const struct wrong_days wrong_days[] = {
  * @param const char *name
  *   What is wrong with the call.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_refused_format(const struct datetime *datetime, size_t size, enum datetime_status expected, const char *name) {
+static size_t check_refused_format(const struct datetime *datetime, size_t size, enum datetime_status expected, const char *name) {
   char text[ROOM_SIZE];
-  unit_test_mark_values(text, ROOM_SIZE, 1);
+  unit_test_mark_bytes(text, sizeof(text));
   enum datetime_status status = datetime_format(datetime, text, size);
-  size_t change_count = unit_test_count_changes(text, ROOM_SIZE, 1);
-  return unit_test_report("datetime_format()", status == expected && change_count == 0, name);
+  size_t change_count = unit_test_count_changed_bytes(text, sizeof(text));
+  return unit_test_report("datetime_format()", name, status == expected && change_count == 0);
 }
 
 /**
@@ -190,14 +190,14 @@ static int check_refused_format(const struct datetime *datetime, size_t size, en
  * @param const char *name
  *   What is wrong with the call.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_refused_to_days(const struct datetime *datetime, enum datetime_status expected, const char *name) {
+static size_t check_refused_to_days(const struct datetime *datetime, enum datetime_status expected, const char *name) {
   double days = UNTOUCHED_DAYS;
   enum datetime_status status = datetime_to_days(datetime, &days);
   bool is_refused = (status == expected && isnan(days));
-  return unit_test_report("datetime_to_days()", is_refused, name);
+  return unit_test_report("datetime_to_days()", name, is_refused);
 }
 
 /**
@@ -210,14 +210,14 @@ static int check_refused_to_days(const struct datetime *datetime, enum datetime_
  * @param const char *name
  *   What is wrong with the text.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_refused_parse(const char *text, enum datetime_status expected, const char *name) {
+static size_t check_refused_parse(const char *text, enum datetime_status expected, const char *name) {
   struct datetime result = UNTOUCHED_DATE;
   enum datetime_status status = datetime_parse(text, TEXT_LENGTH, &result);
   bool is_refused = (status == expected && is_no_date(&result));
-  return unit_test_report("datetime_parse()", is_refused, name);
+  return unit_test_report("datetime_parse()", name, is_refused);
 }
 
 /**
@@ -226,24 +226,24 @@ static int check_refused_parse(const char *text, enum datetime_status expected, 
  * @param const struct wrong_days *test
  *   The days.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_refused_from_days(const struct wrong_days *test) {
+static size_t check_refused_from_days(const struct wrong_days *test) {
   struct datetime result = UNTOUCHED_DATE;
   enum datetime_status status = datetime_from_days(test->days, &result);
   bool is_refused = (status == test->status && is_no_date(&result));
-  return unit_test_report("datetime_from_days()", is_refused, test->name);
+  return unit_test_report("datetime_from_days()", test->name, is_refused);
 }
 
 /**
  * Give each wrong date, text and number of days to the functions that take one.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_wrong_values(void) {
-  int failure_count = 0;
+static size_t check_wrong_values(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(wrong_dates) / sizeof(wrong_dates[0]); i++) {
     failure_count += check_refused_to_days(&wrong_dates[i].datetime, DATETIME_NO_SUCH_TIME, wrong_dates[i].name);
     failure_count += check_refused_format(&wrong_dates[i].datetime, DATETIME_TEXT_SIZE, DATETIME_NO_SUCH_TIME, wrong_dates[i].name);
@@ -260,54 +260,54 @@ static int check_wrong_values(void) {
 /**
  * Give a date and time that nobody has filled to the functions that take one.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_empty_date(void) {
+static size_t check_empty_date(void) {
   const struct datetime nothing = {0};
-  int failure_count = check_refused_to_days(&nothing, DATETIME_NO_SUCH_TIME, "a date that nobody has filled");
+  size_t failure_count = check_refused_to_days(&nothing, DATETIME_NO_SUCH_TIME, "a date that nobody has filled");
   return failure_count + check_refused_format(&nothing, DATETIME_TEXT_SIZE, DATETIME_NO_SUCH_TIME, "a date that nobody has filled");
 }
 
 /**
  * Leave out each argument, one at a time.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_missing_arguments(void) {
+static size_t check_missing_arguments(void) {
   const struct datetime datetime = {2026, 12, 23, 9, 5};
-  int failure_count = check_refused_parse(NULL, DATETIME_BAD_ARGUMENT, "a NULL text");
+  size_t failure_count = check_refused_parse(NULL, DATETIME_BAD_ARGUMENT, "a NULL text");
   failure_count += check_refused_to_days(NULL, DATETIME_BAD_ARGUMENT, "a NULL date");
   failure_count += check_refused_format(NULL, DATETIME_TEXT_SIZE, DATETIME_BAD_ARGUMENT, "a NULL date");
   enum datetime_status parse_status = datetime_parse("2026-12-23T09:05", TEXT_LENGTH, NULL);
-  failure_count += unit_test_report("datetime_parse()", parse_status == DATETIME_BAD_ARGUMENT, "a NULL result");
+  failure_count += unit_test_report("datetime_parse()", "a NULL result", parse_status == DATETIME_BAD_ARGUMENT);
   enum datetime_status status = datetime_to_days(&datetime, NULL);
-  failure_count += unit_test_report("datetime_to_days()", status == DATETIME_BAD_ARGUMENT, "a NULL result");
+  failure_count += unit_test_report("datetime_to_days()", "a NULL result", status == DATETIME_BAD_ARGUMENT);
   status = datetime_from_days(0.0, NULL);
-  failure_count += unit_test_report("datetime_from_days()", status == DATETIME_BAD_ARGUMENT, "a NULL result");
+  failure_count += unit_test_report("datetime_from_days()", "a NULL result", status == DATETIME_BAD_ARGUMENT);
   status = datetime_format(&datetime, NULL, DATETIME_TEXT_SIZE);
-  return failure_count + unit_test_report("datetime_format()", status == DATETIME_BAD_ARGUMENT, "a NULL buffer");
+  return failure_count + unit_test_report("datetime_format()", "a NULL buffer", status == DATETIME_BAD_ARGUMENT);
 }
 
 /**
  * Give a buffer that is too small for a text.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_small_buffers(void) {
+static size_t check_small_buffers(void) {
   const struct datetime datetime = {2026, 12, 23, 9, 5};
-  int failure_count = check_refused_format(&datetime, 0, DATETIME_BAD_ARGUMENT, "a buffer without a byte");
+  size_t failure_count = check_refused_format(&datetime, 0, DATETIME_BAD_ARGUMENT, "a buffer without a byte");
   failure_count += check_refused_format(&datetime, 1, DATETIME_BAD_ARGUMENT, "a buffer of one byte");
   return failure_count + check_refused_format(&datetime, DATETIME_TEXT_SIZE - 1, DATETIME_BAD_ARGUMENT, "a buffer without room for the zero byte");
 }
 
 /** {@inheritdoc} */
-int run_refusal_unit_tests(void) {
-  int failure_count = check_wrong_values();
+size_t run_refusal_unit_tests(void) {
+  size_t failure_count = check_wrong_values();
   failure_count += check_empty_date();
   failure_count += check_missing_arguments();
   failure_count += check_small_buffers();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

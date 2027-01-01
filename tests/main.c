@@ -37,14 +37,14 @@
  */
 int main(void) {
   static const struct unit_test_group groups[] = {
-    {"a date and its text", run_text_unit_tests},
-    {"a date and its days", run_days_unit_tests},
-    {"whole minutes", run_minutes_unit_tests},
-    {"every day of 10,000 years", run_calendar_unit_tests},
-    {"what the functions refuse", run_refusal_unit_tests},
-    {"damaged texts", run_damaged_text_unit_tests},
-    {"the sentences for the statuses", run_status_unit_tests},
-    {"the time now, and the stopwatch", run_clock_unit_tests},
+    {"a date and its text", run_text_unit_tests, NULL},
+    {"a date and its days", run_days_unit_tests, NULL},
+    {"whole minutes", run_minutes_unit_tests, NULL},
+    {"every day of 10,000 years", run_calendar_unit_tests, NULL},
+    {"what the functions refuse", run_refusal_unit_tests, NULL},
+    {"damaged texts", run_damaged_text_unit_tests, NULL},
+    {"the sentences for the statuses", run_status_unit_tests, NULL},
+    {"the time now, and the stopwatch", run_clock_unit_tests, NULL},
   };
-  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]), NULL, NULL);
+  return unit_test_run_groups(groups, sizeof(groups) / sizeof(groups[0]));
 }
