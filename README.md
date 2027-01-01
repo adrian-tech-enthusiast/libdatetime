@@ -68,7 +68,7 @@ that uses libdatetime doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [1.11.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v1.11.0) or later | tells whether a number is between two others |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.0.0) or later | tells whether a number is between two others |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -77,14 +77,14 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases). These commands
-install version 1.4.0:
+install version 2.0.0:
 
 1. Download the library and its four headers:
 
    ```bash
-   VERSION=v1.4.0
-   sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so.1 -o /usr/local/lib/libdatetime.so.1
-   sudo ln -sf libdatetime.so.1 /usr/local/lib/libdatetime.so
+   VERSION=v2.0.0
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so.2 -o /usr/local/lib/libdatetime.so.2
+   sudo ln -sf libdatetime.so.2 /usr/local/lib/libdatetime.so
    for header in datetime datetime_status_codes datetime_clock datetime_logger; do
      sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libdatetime/$VERSION/include/$header.h -o /usr/local/include/$header.h
    done
