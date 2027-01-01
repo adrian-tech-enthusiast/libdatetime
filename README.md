@@ -82,7 +82,8 @@ install version 1.4.0:
 
    ```bash
    VERSION=v1.4.0
-   sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so -o /usr/local/lib/libdatetime.so
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so.1 -o /usr/local/lib/libdatetime.so.1
+   sudo ln -sf libdatetime.so.1 /usr/local/lib/libdatetime.so
    for header in datetime datetime_status_codes datetime_clock; do
      sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libdatetime/$VERSION/include/$header.h -o /usr/local/include/$header.h
    done

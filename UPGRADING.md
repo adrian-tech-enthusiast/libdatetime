@@ -26,3 +26,7 @@ that sets a value for a wrong text before the call sets it after the call now. A
 it was.
 
 The library has three headers now. Install all of them. Every result has the same bits as before.
+
+The file of the library has its main version in its name now: `libdatetime.so.2`, with
+`libdatetime.so` as a link to it. The README has both commands. A program that is linked again
+looks for `libdatetime.so.2` then, and never starts with another main version.
