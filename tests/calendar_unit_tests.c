@@ -25,9 +25,10 @@
  */
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <test.h>
 #include "../include/datetime.h"
@@ -62,6 +63,13 @@ struct wrong_counts {
    * @var int to_minutes.
    */
   int to_minutes;
+
+  /**
+   * The days whose minutes from 0000-01-01T00:00 were counted wrong, or didn't lead there.
+   *
+   * @var int minutes.
+   */
+  int minutes;
 
   /**
    * The days that datetime_from_days() turned into something else.
@@ -105,8 +113,8 @@ struct wrong_counts {
  */
 static int count_days_of_month(int year, int month) {
   static const int lengths[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-  int is_leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-  return (month == 2 && is_leap != 0) ? 29 : lengths[month - 1];
+  bool is_leap = ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0);
+  return (month == 2 && is_leap) ? 29 : lengths[month - 1];
 }
 
 /**
@@ -125,21 +133,46 @@ static int count_days_of_month(int year, int month) {
 static void check_days(const struct datetime *datetime, int whole_days, struct wrong_counts *wrong) {
   const struct datetime midnight = {.year = datetime->year, .month = datetime->month, .day = datetime->day};
   double midnight_days = UNTOUCHED_DAYS;
-  int status = datetime_to_days(&midnight, &midnight_days);
-  if (status != 0 || midnight_days != whole_days) {
+  enum datetime_status status = datetime_to_days(&midnight, &midnight_days);
+  if (status != DATETIME_OK || midnight_days != whole_days) {
     wrong->to_days++;
   }
   double days = UNTOUCHED_DAYS;
   status = datetime_to_days(datetime, &days);
   long minute_of_day = 60 * datetime->hour + datetime->minute;
   long minute_count = lround(MINUTES_PER_DAY * (days - midnight_days));
-  if (status != 0 || minute_count != minute_of_day) {
+  if (status != DATETIME_OK || minute_count != minute_of_day) {
     wrong->to_minutes++;
   }
   struct datetime result = UNTOUCHED_DATE;
   status = datetime_from_days(whole_days + (double)minute_of_day / MINUTES_PER_DAY, &result);
-  if (status != 0 || !is_same_date(&result, datetime)) {
+  if (status != DATETIME_OK || !is_same_date(&result, datetime)) {
     wrong->from_days++;
+  }
+}
+
+/**
+ * Count the minutes from the first one of all to a date and time, and add them to the first one.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time.
+ * @param int whole_days
+ *   The days from 1970-01-01 to its date.
+ * @param struct wrong_counts *wrong
+ *   Counts what is wrong.
+ */
+static void check_minutes(const struct datetime *datetime, int whole_days, struct wrong_counts *wrong) {
+  const struct datetime first = {0, 1, 1, 0, 0};
+  int64_t expected = (int64_t)(whole_days - FIRST_DAY) * MINUTES_PER_DAY + 60 * datetime->hour + datetime->minute;
+  int64_t minutes = -1;
+  enum datetime_status status = datetime_minutes_between(&first, datetime, &minutes);
+  if (status != DATETIME_OK || minutes != expected) {
+    wrong->minutes++;
+  }
+  struct datetime result = UNTOUCHED_DATE;
+  status = datetime_add_minutes(&first, expected, &result);
+  if (status != DATETIME_OK || !is_same_date(&result, datetime)) {
+    wrong->minutes++;
   }
 }
 
@@ -155,8 +188,8 @@ static void check_text(const struct datetime *datetime, struct wrong_counts *wro
   char expected[ROOM_SIZE];
   int length = snprintf(expected, sizeof(expected), "%04d-%02d-%02dT%02d:%02d", datetime->year, datetime->month, datetime->day, datetime->hour, datetime->minute);
   char text[DATETIME_TEXT_SIZE] = "?";
-  int status = datetime_format(datetime, text, sizeof(text));
-  if (status != 0 || length != TEXT_LENGTH || memcmp(text, expected, sizeof(text)) != 0) {
+  enum datetime_status status = datetime_format(datetime, text, sizeof(text));
+  if (status != DATETIME_OK || length != TEXT_LENGTH || memcmp(text, expected, sizeof(text)) != 0) {
     wrong->format++;
   }
   struct datetime result = UNTOUCHED_DATE;
@@ -180,9 +213,9 @@ static void check_day_behind_month(const struct datetime *datetime, struct wrong
   struct datetime result = UNTOUCHED_DATE;
   enum datetime_status parse_status = datetime_parse(text, (size_t)length, &result);
   double days = UNTOUCHED_DAYS;
-  int days_status = datetime_to_days(datetime, &days);
-  int format_status = datetime_format(datetime, text, sizeof(text));
-  if (parse_status != DATETIME_BAD_VALUE || days_status != 1 || format_status != 1) {
+  enum datetime_status days_status = datetime_to_days(datetime, &days);
+  enum datetime_status format_status = datetime_format(datetime, text, sizeof(text));
+  if (parse_status != DATETIME_NO_SUCH_TIME || days_status != DATETIME_NO_SUCH_TIME || format_status != DATETIME_NO_SUCH_TIME) {
     wrong->behind_month++;
   }
 }
@@ -211,6 +244,7 @@ static int check_month(int year, int month, int first_days, struct wrong_counts 
     int minute_of_day = 7 * (whole_days - FIRST_DAY) % MINUTES_PER_DAY;
     const struct datetime datetime = {year, month, day, minute_of_day / 60, minute_of_day % 60};
     check_days(&datetime, whole_days, wrong);
+    check_minutes(&datetime, whole_days, wrong);
     check_text(&datetime, wrong);
   }
   const struct datetime behind_month = {year, month, month_length + 1, 12, 34};
@@ -219,7 +253,7 @@ static int check_month(int year, int month, int first_days, struct wrong_counts 
 }
 
 /** {@inheritdoc} */
-int run_calendar_unit_tests(void) {
+size_t run_calendar_unit_tests(void) {
   struct wrong_counts wrong = {0};
   int whole_days = FIRST_DAY;
   for (int year = 0; year <= 9999; year++) {
@@ -227,11 +261,12 @@ int run_calendar_unit_tests(void) {
       whole_days = check_month(year, month, whole_days, &wrong);
     }
   }
-  int failure_count = unit_test_report("datetime_to_days()", wrong.to_days == 0, "each day from 0000 to 9999 is one more than the day before");
-  failure_count += unit_test_report("datetime_to_days()", wrong.to_minutes == 0, "a minute of each day from 0000 to 9999 is counted from its 00:00");
-  failure_count += unit_test_report("datetime_from_days()", wrong.from_days == 0, "each day from 0000 to 9999 comes back with its minute");
-  failure_count += unit_test_report("datetime_format()", wrong.format == 0, "each day from 0000 to 9999 has its text");
-  failure_count += unit_test_report("datetime_parse()", wrong.parse == 0, "each day from 0000 to 9999 is read from its text");
-  failure_count += unit_test_report("the day after a month's last one", wrong.behind_month == 0, "is refused in each month");
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  size_t failure_count = unit_test_report("datetime_to_days()", "each day from 0000 to 9999 is one more than the day before", wrong.to_days == 0);
+  failure_count += unit_test_report("datetime_to_days()", "a minute of each day from 0000 to 9999 is counted from its 00:00", wrong.to_minutes == 0);
+  failure_count += unit_test_report("datetime_minutes_between()", "a minute of each day from 0000 to 9999 is counted from the first one, and found again", wrong.minutes == 0);
+  failure_count += unit_test_report("datetime_from_days()", "each day from 0000 to 9999 comes back with its minute", wrong.from_days == 0);
+  failure_count += unit_test_report("datetime_format()", "each day from 0000 to 9999 has its text", wrong.format == 0);
+  failure_count += unit_test_report("datetime_parse()", "each day from 0000 to 9999 is read from its text", wrong.parse == 0);
+  failure_count += unit_test_report("the day after a month's last one", "is refused in each month", wrong.behind_month == 0);
+  return failure_count;
 }

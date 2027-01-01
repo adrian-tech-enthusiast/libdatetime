@@ -17,14 +17,22 @@
  * @file datetime.h
  * @brief Read and write a date and time, and turn it into days and back.
  *
- * A program reads a date and time out of a text, counts with it as a number of days, turns the
- * result back into a date and time, and writes that as a text.
+ * A program reads a date and time out of a text, counts with it in whole minutes or in days, turns
+ * the result back into a date and time, and writes that as a text.
  *
- * The library keeps nothing between two calls, asks for no memory and prints nothing. So several
- * threads can use it at the same time.
+ * What holds for all functions:
  *
- * A function that refuses a call writes nothing. The result may stand in the memory of the date or
- * of the text that a function reads: it has read everything before it writes.
+ * - They keep nothing between two calls, ask for no memory and print nothing. So several threads
+ *   can use them at the same time.
+ * - Each one says how it ended: datetime_status_codes.h has every answer.
+ * - After a refusal, a text stays as it was. The days become NaN, the minutes 0, and a date and
+ *   time gets the month 0, which every function refuses. So no program goes on with the result from
+ *   before.
+ * - The result may stand in the memory of the date or of the text that a function reads: it has
+ *   read everything before it writes.
+ *
+ * @see datetime_clock.h
+ *   The time now, and a stopwatch.
  *
  * @see https://www.iso.org/standard/70907.html
  *   ISO 8601-1:2019, Date and time: Representations for information interchange,
@@ -37,6 +45,8 @@
 #define DATETIME_H
 
 #include <stddef.h>
+#include <stdint.h>
+#include "datetime_status_codes.h"
 
 /**
  * A date and time of the Gregorian calendar, without a time zone.
@@ -85,28 +95,6 @@ struct datetime {
 };
 
 /**
- * What datetime_parse() found.
- */
-enum datetime_status {
-
-  /**
-   * A date and time.
-   */
-  DATETIME_OK,
-
-  /**
-   * A text of another form, such as "2026-1-5", or a NULL pointer.
-   */
-  DATETIME_BAD_FORMAT,
-
-  /**
-   * A text of the right form for a day or a time that doesn't exist, such as
-   * "2026-02-30T10:00".
-   */
-  DATETIME_BAD_VALUE,
-};
-
-/**
  * The bytes of a text written by datetime_format(): its 16 characters and a
  * zero byte at its end.
  */
@@ -128,12 +116,11 @@ enum datetime_status {
  * @param size_t length
  *   The length of the text.
  * @param struct datetime *datetime_out
- *   Receives the date and time, on success only.
+ *   Receives the date and time.
  *
  * @return enum datetime_status
- *   DATETIME_OK on success. DATETIME_BAD_FORMAT when the text has another form,
- *   or a pointer is NULL. DATETIME_BAD_VALUE when the form is right, and there is
- *   no such day or time.
+ *   DATETIME_OK; DATETIME_WRONG_FORM when the text has another form; DATETIME_NO_SUCH_TIME when the
+ *   form is right, and there is no such day or time; or DATETIME_BAD_ARGUMENT.
  */
 enum datetime_status datetime_parse(const char *text, size_t length, struct datetime *datetime_out);
 
@@ -146,22 +133,38 @@ enum datetime_status datetime_parse(const char *text, size_t length, struct date
  * results is the time between them, in days, and a later minute always gives a larger number.
  *
  * Most times are no exact fraction of a day, such as 00:10. They are rounded once, to the nearest
- * double. So two differences of ten minutes can differ in their last digit. A program that compares
- * differences turns them into whole minutes first, with lround(1440 * difference).
- * datetime_from_days() gives the right minute back for every date and time.
+ * double. So two differences of ten minutes can differ in their last digit: a program that compares
+ * differences takes datetime_minutes_between(), which is exact. datetime_from_days() gives the
+ * right minute back for every date and time.
  *
  * The whole days follow days_from_civil() of Howard Hinnant's algorithms.
  *
  * @param const struct datetime *datetime
  *   The date and time.
  * @param double *days_out
- *   Receives the days, on success only.
+ *   Receives the days.
  *
- * @return int
- *   0 on success. 1 when a pointer is NULL, or there is no such day or time: a number
- *   is outside of the limits that struct datetime names.
+ * @return enum datetime_status
+ *   DATETIME_OK; DATETIME_NO_SUCH_TIME when a number is outside of the limits that struct datetime
+ *   names; or DATETIME_BAD_ARGUMENT.
  */
-int datetime_to_days(const struct datetime *datetime, double *days_out);
+enum datetime_status datetime_to_days(const struct datetime *datetime, double *days_out);
+
+/**
+ * Read a date and time as the days from 1970-01-01T00:00: datetime_parse() and datetime_to_days()
+ * in one call.
+ *
+ * @param const char *text
+ *   The text, as datetime_parse() reads it.
+ * @param size_t length
+ *   The length of the text.
+ * @param double *days_out
+ *   Receives the days.
+ *
+ * @return enum datetime_status
+ *   As datetime_parse().
+ */
+enum datetime_status datetime_text_to_days(const char *text, size_t length, double *days_out);
 
 /**
  * Turn days back into a date and time: the way back of datetime_to_days().
@@ -177,13 +180,49 @@ int datetime_to_days(const struct datetime *datetime, double *days_out);
  * @param double days
  *   The days since 1970-01-01T00:00.
  * @param struct datetime *datetime_out
- *   Receives the date and time, on success only.
+ *   Receives the date and time.
  *
- * @return int
- *   0 on success. 1 when a pointer is NULL, the number isn't finite, or it
- *   rounds to a minute before 0000-01-01T00:00 or after 9999-12-31T23:59.
+ * @return enum datetime_status
+ *   DATETIME_OK; DATETIME_NOT_FINITE when the number is NaN or infinite; DATETIME_TOO_LARGE when it
+ *   rounds to a minute before 0000-01-01T00:00 or after 9999-12-31T23:59; or DATETIME_BAD_ARGUMENT.
  */
-int datetime_from_days(double days, struct datetime *datetime_out);
+enum datetime_status datetime_from_days(double days, struct datetime *datetime_out);
+
+/**
+ * Count the minutes from one date and time to another one.
+ *
+ * The number is exact, so two of them can be compared with ==. Each day has 1440 minutes: there is
+ * no time zone and no daylight saving time in it.
+ *
+ * @param const struct datetime *start
+ *   The one from which the minutes are counted.
+ * @param const struct datetime *end
+ *   The other one.
+ * @param int64_t *minutes_out
+ *   Receives the minutes. They are negative when the end is before the start.
+ *
+ * @return enum datetime_status
+ *   DATETIME_OK, DATETIME_NO_SUCH_TIME or DATETIME_BAD_ARGUMENT.
+ */
+enum datetime_status datetime_minutes_between(const struct datetime *start, const struct datetime *end, int64_t *minutes_out);
+
+/**
+ * Give the date and time that is some minutes later.
+ *
+ * It is the way back of datetime_minutes_between(): the start and the minutes give the end.
+ *
+ * @param const struct datetime *datetime
+ *   The date and time.
+ * @param int64_t minutes
+ *   How many minutes later. A negative number gives an earlier time.
+ * @param struct datetime *datetime_out
+ *   Receives the result. It may be the date and time itself.
+ *
+ * @return enum datetime_status
+ *   DATETIME_OK; DATETIME_NO_SUCH_TIME; DATETIME_TOO_LARGE when the result is before
+ *   0000-01-01T00:00 or after 9999-12-31T23:59; or DATETIME_BAD_ARGUMENT.
+ */
+enum datetime_status datetime_add_minutes(const struct datetime *datetime, int64_t minutes, struct datetime *datetime_out);
 
 /**
  * Write a date and time as the text that datetime_parse() reads,
@@ -198,11 +237,10 @@ int datetime_from_days(double days, struct datetime *datetime_out);
  * @param size_t size
  *   The number of bytes of room in text_out: at least DATETIME_TEXT_SIZE.
  *
- * @return int
- *   0 on success. 1 when a pointer is NULL, size is smaller than
- *   DATETIME_TEXT_SIZE, or there is no such day or time: a number is outside
- *   of the limits that struct datetime names.
+ * @return enum datetime_status
+ *   DATETIME_OK; DATETIME_NO_SUCH_TIME when a number is outside of the limits that struct datetime
+ *   names; or DATETIME_BAD_ARGUMENT, also when size is smaller than DATETIME_TEXT_SIZE.
  */
-int datetime_format(const struct datetime *datetime, char *text_out, size_t size);
+enum datetime_status datetime_format(const struct datetime *datetime, char *text_out, size_t size);
 
 #endif // DATETIME_H

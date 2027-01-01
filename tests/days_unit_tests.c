@@ -19,6 +19,7 @@
  */
 
 #include <math.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <test.h>
@@ -147,13 +148,13 @@ static const struct later_test next_minute_tests[] = {
  * @param double expected
  *   The days.
  *
- * @return int
- *   1 when it does; otherwise 0.
+ * @return bool
+ *   true when it does.
  */
-static int has_days(const struct datetime *datetime, double expected) {
+static bool has_days(const struct datetime *datetime, double expected) {
   double days = UNTOUCHED_DAYS;
-  int status = datetime_to_days(datetime, &days);
-  return status == 0 && days == expected;
+  enum datetime_status status = datetime_to_days(datetime, &days);
+  return status == DATETIME_OK && days == expected;
 }
 
 /**
@@ -164,33 +165,33 @@ static int has_days(const struct datetime *datetime, double expected) {
  * @param const struct datetime *expected
  *   The date and time.
  *
- * @return int
- *   1 when it does; otherwise 0.
+ * @return bool
+ *   true when it is.
  */
-static int is_date_of_days(double days, const struct datetime *expected) {
+static bool is_date_of_days(double days, const struct datetime *expected) {
   struct datetime result = UNTOUCHED_DATE;
-  int status = datetime_from_days(days, &result);
-  return status == 0 && is_same_date(&result, expected);
+  enum datetime_status status = datetime_from_days(days, &result);
+  return status == DATETIME_OK && is_same_date(&result, expected);
 }
 
 /**
  * Go both ways with each date whose days are known, and one way with the rounded ones.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_known_days(void) {
-  int failure_count = 0;
+static size_t check_known_days(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(exact_tests) / sizeof(exact_tests[0]); i++) {
     const struct days_test *test = &exact_tests[i];
-    int is_right = has_days(&test->datetime, test->days);
-    failure_count += unit_test_report("datetime_to_days()", is_right, test->name);
+    bool is_right = has_days(&test->datetime, test->days);
+    failure_count += unit_test_report("datetime_to_days()", test->name, is_right);
     is_right = is_date_of_days(test->days, &test->datetime);
-    failure_count += unit_test_report("datetime_from_days()", is_right, test->name);
+    failure_count += unit_test_report("datetime_from_days()", test->name, is_right);
   }
   for (size_t i = 0; i < sizeof(rounded_tests) / sizeof(rounded_tests[0]); i++) {
-    int is_right = is_date_of_days(rounded_tests[i].days, &rounded_tests[i].datetime);
-    failure_count += unit_test_report("datetime_from_days()", is_right, rounded_tests[i].name);
+    bool is_right = is_date_of_days(rounded_tests[i].days, &rounded_tests[i].datetime);
+    failure_count += unit_test_report("datetime_from_days()", rounded_tests[i].name, is_right);
   }
   return failure_count;
 }
@@ -198,16 +199,16 @@ static int check_known_days(void) {
 /**
  * Add a day to the days of a date, and turn them back.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_next_days(void) {
-  int failure_count = 0;
+static size_t check_next_days(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(next_day_tests) / sizeof(next_day_tests[0]); i++) {
     double days = UNTOUCHED_DAYS;
-    int status = datetime_to_days(&next_day_tests[i].start, &days);
-    int is_right = status == 0 && is_date_of_days(days + 1.0, &next_day_tests[i].later);
-    failure_count += unit_test_report("datetime_from_days()", is_right, next_day_tests[i].name);
+    enum datetime_status status = datetime_to_days(&next_day_tests[i].start, &days);
+    bool is_right = (status == DATETIME_OK && is_date_of_days(days + 1.0, &next_day_tests[i].later));
+    failure_count += unit_test_report("datetime_from_days()", next_day_tests[i].name, is_right);
   }
   return failure_count;
 }
@@ -215,19 +216,19 @@ static int check_next_days(void) {
 /**
  * Turn the difference of two minutes that follow one another into whole minutes.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_next_minutes(void) {
-  int failure_count = 0;
+static size_t check_next_minutes(void) {
+  size_t failure_count = 0;
   for (size_t i = 0; i < sizeof(next_minute_tests) / sizeof(next_minute_tests[0]); i++) {
     double days = UNTOUCHED_DAYS;
     double later_days = UNTOUCHED_DAYS;
-    int status = datetime_to_days(&next_minute_tests[i].start, &days);
-    status += datetime_to_days(&next_minute_tests[i].later, &later_days);
+    enum datetime_status status = datetime_to_days(&next_minute_tests[i].start, &days);
+    enum datetime_status later_status = datetime_to_days(&next_minute_tests[i].later, &later_days);
     long minute_count = lround(1440.0 * (later_days - days));
-    int is_right = status == 0 && minute_count == 1;
-    failure_count += unit_test_report("datetime_to_days()", is_right, next_minute_tests[i].name);
+    bool is_right = (status == DATETIME_OK && later_status == DATETIME_OK && minute_count == 1);
+    failure_count += unit_test_report("datetime_to_days()", next_minute_tests[i].name, is_right);
   }
   return failure_count;
 }
@@ -236,36 +237,36 @@ static int check_next_minutes(void) {
  * Write the days of a date into the memory of the date, at each place where a double fits: over the
  * year and the month, over the day and the hour, and over the minute.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_shared_memory(void) {
+static size_t check_shared_memory(void) {
   struct datetime apart = {.year = 2026, .month = 12, .day = 23, .hour = 9, .minute = 5};
   double expected = UNTOUCHED_DAYS;
-  int status = datetime_to_days(&apart, &expected);
+  enum datetime_status status = datetime_to_days(&apart, &expected);
 
   // The size of two dates is one of whole doubles too, and that of one date isn't.
   void *memory = malloc(2 * sizeof(apart));
   if (memory == NULL) {
-    return unit_test_report("datetime_to_days()", 0, "the memory for the test is there");
+    return unit_test_report("datetime_to_days()", "the memory for the test is there", false);
   }
   struct datetime *datetime = memory;
   double *places = memory;
   int wrong_count = 0;
   for (size_t i = 0; i * sizeof(places[0]) < sizeof(apart); i++) {
     *datetime = apart;
-    status += datetime_to_days(datetime, &places[i]);
-    wrong_count += (places[i] == expected) ? 0 : 1;
+    enum datetime_status place_status = datetime_to_days(datetime, &places[i]);
+    wrong_count += (place_status == DATETIME_OK && places[i] == expected) ? 0 : 1;
   }
   free(memory);
-  return unit_test_report("datetime_to_days()", status == 0 && wrong_count == 0, "the days at each place in the memory of the date");
+  return unit_test_report("datetime_to_days()", "the days at each place in the memory of the date", status == DATETIME_OK && wrong_count == 0);
 }
 
 /** {@inheritdoc} */
-int run_days_unit_tests(void) {
-  int failure_count = check_known_days();
+size_t run_days_unit_tests(void) {
+  size_t failure_count = check_known_days();
   failure_count += check_next_days();
   failure_count += check_next_minutes();
   failure_count += check_shared_memory();
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }

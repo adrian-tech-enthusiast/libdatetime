@@ -19,12 +19,13 @@
  */
 
 #include <limits.h>
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 #include <test.h>
+#include <test_damaged_texts.h>
 #include "../include/datetime.h"
 #include "damaged_text_unit_tests.h"
 #include "test_dates.h"
@@ -45,29 +46,30 @@
  * @param int byte
  *   The byte.
  *
- * @return int
- *   1 when the form is accepted for a right byte, and refused for a wrong one; otherwise 0.
+ * @return bool
+ *   true when the form is accepted for a right byte, and refused for a wrong one.
  */
-static int is_byte_judged_rightly(size_t place, int byte) {
+static bool is_byte_judged_rightly(size_t place, int byte) {
   const char right_text[] = "1111-11-11T11:11";
 
   // Exactly 16 bytes: a read after them is found by the sanitizers.
   char text[TEXT_LENGTH];
   memcpy(text, right_text, TEXT_LENGTH);
   text[place] = (char)byte;
-  int has_form = (right_text[place] == '1') ? (byte >= '0' && byte <= '9') : (text[place] == right_text[place]);
+  bool has_form = (right_text[place] == '1') ? (byte >= '0' && byte <= '9') : (text[place] == right_text[place]);
   struct datetime result = UNTOUCHED_DATE;
   enum datetime_status status = datetime_parse(text, TEXT_LENGTH, &result);
-  return (status != DATETIME_BAD_FORMAT) == has_form;
+  bool is_accepted = (status != DATETIME_WRONG_FORM);
+  return is_accepted == has_form;
 }
 
 /**
  * Put every byte into every place of a right text, one at a time.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_every_byte(void) {
+static size_t check_every_byte(void) {
   int wrong_count = 0;
   for (size_t place = 0; place < TEXT_LENGTH; place++) {
     for (int byte = 0; byte <= UCHAR_MAX; byte++) {
@@ -77,33 +79,33 @@ static int check_every_byte(void) {
       }
     }
   }
-  return unit_test_report(SUBJECT, wrong_count == 0, "each of the 256 bytes in each of the 16 places");
+  return unit_test_report(SUBJECT, "each of the 256 bytes in each of the 16 places", wrong_count == 0);
 }
 
 /**
- * Tell whether datetime_parse() refuses the form of a text, and writes nothing.
+ * Tell whether datetime_parse() refuses the form of a text, and gives no date.
  *
  * @param const char *text
  *   The text.
  * @param size_t length
  *   The length to give to the function.
  *
- * @return int
- *   1 when it does; otherwise 0.
+ * @return bool
+ *   true when it does.
  */
-static int is_form_refused(const char *text, size_t length) {
+static bool is_form_refused(const char *text, size_t length) {
   struct datetime result = UNTOUCHED_DATE;
   enum datetime_status status = datetime_parse(text, length, &result);
-  return status == DATETIME_BAD_FORMAT && is_untouched_date(&result);
+  return status == DATETIME_WRONG_FORM && is_no_date(&result);
 }
 
 /**
  * Read the first characters of a longer line, with every length up to its end.
  *
- * @return int
+ * @return size_t
  *   The number of checks that failed.
  */
-static int check_lengths(void) {
+static size_t check_lengths(void) {
   const char line[] = "2026-12-23T09:05,2026-12-24T09:05";
   int wrong_count = 0;
   for (size_t length = 0; length < sizeof(line); length++) {
@@ -112,23 +114,23 @@ static int check_lengths(void) {
       wrong_count++;
     }
   }
-  int failure_count = unit_test_report(SUBJECT, wrong_count == 0, "only 16 characters are read");
+  size_t failure_count = unit_test_report(SUBJECT, "only 16 characters are read", wrong_count == 0);
   const struct datetime expected = {2026, 12, 23, 9, 5};
   struct datetime result = UNTOUCHED_DATE;
   enum datetime_status status = datetime_parse(line, TEXT_LENGTH, &result);
-  int is_read = status == DATETIME_OK && is_same_date(&result, &expected);
-  failure_count += unit_test_report(SUBJECT, is_read, "the first 16 characters of a longer line");
-  int is_refused = is_form_refused("", 0);
-  failure_count += unit_test_report(SUBJECT, is_refused, "an empty text");
+  bool is_read = (status == DATETIME_OK && is_same_date(&result, &expected));
+  failure_count += unit_test_report(SUBJECT, "the first 16 characters of a longer line", is_read);
+  bool is_refused = is_form_refused("", 0);
+  failure_count += unit_test_report(SUBJECT, "an empty text", is_refused);
   is_refused = is_form_refused(line, SIZE_MAX);
-  return failure_count + unit_test_report(SUBJECT, is_refused, "the largest length");
+  return failure_count + unit_test_report(SUBJECT, "the largest length", is_refused);
 }
 
 /**
  * Take one damaged copy, and check what datetime_parse() does with it.
  *
  * A copy that is accepted has the same 16 bytes as the text that datetime_format() writes for
- * its date. A copy that is refused leaves the caller's date as it was.
+ * its date. A copy that is refused gives no date.
  *
  * @param const char *text
  *   The damaged copy, in a block of exactly length bytes, with no zero byte behind it. It may
@@ -138,27 +140,27 @@ static int check_lengths(void) {
  * @param void *context
  *   Not used: unit_test_damaged_texts() got NULL for it.
  *
- * @return int
- *   0 when the copy is taken or refused as it should be; otherwise 1.
+ * @return bool
+ *   true when it is read or refused as it should be; otherwise false.
  */
-static int check_damaged_copy(const char *text, size_t length, void *context) {
+static bool check_damaged_copy(const char *text, size_t length, void *context) {
   (void)context;
   struct datetime result = UNTOUCHED_DATE;
   enum datetime_status status = datetime_parse(text, length, &result);
-  if (status == DATETIME_BAD_FORMAT || status == DATETIME_BAD_VALUE) {
-    return is_untouched_date(&result) ? 0 : 1;
+  if (status == DATETIME_WRONG_FORM || status == DATETIME_NO_SUCH_TIME) {
+    return is_no_date(&result);
   }
   char formatted[DATETIME_TEXT_SIZE] = "?";
-  int format_status = datetime_format(&result, formatted, sizeof(formatted));
-  int is_right = status == DATETIME_OK && format_status == 0 && length == TEXT_LENGTH;
-  return (is_right != 0 && memcmp(formatted, text, TEXT_LENGTH) == 0) ? 0 : 1;
+  enum datetime_status format_status = datetime_format(&result, formatted, sizeof(formatted));
+  bool is_right = (status == DATETIME_OK && format_status == DATETIME_OK && length == TEXT_LENGTH);
+  return is_right && memcmp(formatted, text, TEXT_LENGTH) == 0;
 }
 
 /** {@inheritdoc} */
-int run_damaged_text_unit_tests(void) {
-  int failure_count = check_every_byte();
+size_t run_damaged_text_unit_tests(void) {
+  size_t failure_count = check_every_byte();
   failure_count += check_lengths();
   failure_count += unit_test_damaged_texts("every damaged copy of 2028-02-29T23:59", "2028-02-29T23:59", TEXT_LENGTH, check_damaged_copy, NULL);
   failure_count += unit_test_damaged_texts("every damaged copy of 0000-01-01T00:00", "0000-01-01T00:00", TEXT_LENGTH, check_damaged_copy, NULL);
-  return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
+  return failure_count;
 }
