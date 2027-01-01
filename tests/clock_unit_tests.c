@@ -15,9 +15,10 @@
 
 /**
  * @file clock_unit_tests.c
- * @brief The tests of the time now.
+ * @brief The tests of the time now and of the stopwatch.
  */
 
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -144,6 +145,89 @@ static int check_real_time(void) {
   return unit_test_report("datetime_write_now()", status == DATETIME_OK && days_status == DATETIME_OK && is_right, "the time of the real clock");
 }
 
+/**
+ * Set the clocks.
+ *
+ * @param time_t seconds
+ *   The whole seconds.
+ * @param long nanoseconds
+ *   The nanoseconds behind them.
+ */
+static void set_clocks(time_t seconds, long nanoseconds) {
+  const struct clock_plan plan = {.is_planned = true, .time = {.tv_sec = seconds, .tv_nsec = nanoseconds}};
+  clock_wrapper_plan(&plan);
+}
+
+/**
+ * Measure times that are known, with clocks that the test sets.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_known_seconds(void) {
+  set_clocks(100, 750000000);
+  struct datetime_stopwatch stopwatch = datetime_start_stopwatch();
+  double seconds = datetime_elapsed_seconds(&stopwatch);
+  int failure_count = unit_test_report("datetime_elapsed_seconds()", seconds == 0.0, "no time");
+  set_clocks(103, 0);
+  seconds = datetime_elapsed_seconds(&stopwatch);
+  failure_count += unit_test_report("datetime_elapsed_seconds()", seconds == 2.25, "fewer nanoseconds than at the start");
+  struct datetime_stopwatch copy = stopwatch;
+  set_clocks(1000000100, 875000000);
+  seconds = datetime_elapsed_seconds(&stopwatch);
+  failure_count += unit_test_report("datetime_elapsed_seconds()", seconds == 1000000000.125, "30 years, and it still goes on");
+  seconds = datetime_elapsed_seconds(&copy);
+  return failure_count + unit_test_report("datetime_elapsed_seconds()", seconds == 1000000000.125, "a copy of the stopwatch");
+}
+
+/**
+ * Ask a stopwatch that can't tell the time.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_no_seconds(void) {
+  double seconds = datetime_elapsed_seconds(NULL);
+  bool has_none = isnan(seconds);
+  int failure_count = unit_test_report("datetime_elapsed_seconds()", has_none, "a NULL stopwatch");
+  const struct datetime_stopwatch nothing = {0};
+  seconds = datetime_elapsed_seconds(&nothing);
+  has_none = isnan(seconds);
+  failure_count += unit_test_report("datetime_elapsed_seconds()", has_none, "a stopwatch that nobody has started");
+  set_clocks(100, 0);
+  struct datetime_stopwatch stopwatch = datetime_start_stopwatch();
+  const struct clock_plan broken = {.is_planned = true, .is_broken = true, .time = {.tv_sec = 200}};
+  clock_wrapper_plan(&broken);
+  seconds = datetime_elapsed_seconds(&stopwatch);
+  has_none = isnan(seconds);
+  failure_count += unit_test_report("datetime_elapsed_seconds()", has_none, "a clock that can't be read any more");
+  stopwatch = datetime_start_stopwatch();
+  set_clocks(300, 0);
+  seconds = datetime_elapsed_seconds(&stopwatch);
+  has_none = isnan(seconds);
+  return failure_count + unit_test_report("datetime_elapsed_seconds()", has_none, "a clock that couldn't be read at the start");
+}
+
+/**
+ * Measure with the real clock: it never goes back.
+ *
+ * @return int
+ *   The number of checks that failed.
+ */
+static int check_real_seconds(void) {
+  const struct clock_plan none = {.is_planned = false};
+  clock_wrapper_plan(&none);
+  struct datetime_stopwatch stopwatch = datetime_start_stopwatch();
+  double last = 0.0;
+  size_t backward_count = 0;
+  for (int i = 0; i < 1000; i++) {
+    double seconds = datetime_elapsed_seconds(&stopwatch);
+    backward_count += (seconds >= last) ? 0 : 1;
+    last = seconds;
+  }
+  return unit_test_report("datetime_elapsed_seconds()", backward_count == 0 && last > 0.0 && last < 600.0, "the real clock goes on, and never back");
+}
+
 /** {@inheritdoc} */
 int run_clock_unit_tests(void) {
   int failure_count = 0;
@@ -152,5 +236,8 @@ int run_clock_unit_tests(void) {
   }
   failure_count += check_refused_now();
   failure_count += check_real_time();
+  failure_count += check_known_seconds();
+  failure_count += check_no_seconds();
+  failure_count += check_real_seconds();
   return (failure_count == 0) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

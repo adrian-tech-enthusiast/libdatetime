@@ -30,6 +30,8 @@ refused, and your program learns what is wrong with it.
   `datetime_parse()` reads.
 - **The time now:** `datetime_write_now()` writes it in UTC with seconds, as `2026-12-31 14:30:05`,
   for the lines of a log. It doesn't use `gmtime()`, which isn't safe with several threads.
+- **A stopwatch:** `datetime_start_stopwatch()` and `datetime_elapsed_seconds()` measure how long
+  something took. Nobody can set their clock, so a change of the computer's time does no harm.
 - **Nothing hidden:** the library asks for no memory, prints nothing, and doesn't look at the
   computer's time zone or language. Only `datetime_clock.h` looks at its clock. The library keeps
   nothing between two calls, so several threads can use it at the same time.
@@ -56,7 +58,9 @@ What is different:
 
 ## Requirements
 
-You need a C compiler, such as `gcc` or `clang`. The library uses nothing but C's own library.
+You need a C compiler, such as `gcc` or `clang`, and a system with POSIX, such as Linux, macOS or a
+BSD: C11 has no clock that nobody can set, and the stopwatch needs one. The library uses nothing but
+C's own library.
 
 The build also needs this one, which is only a header. `.github/build.sh` fetches it. A program
 that uses libdatetime doesn't need it:
@@ -191,30 +195,36 @@ It prints:
 Three days later: 2026-03-03T09:05.
 ```
 
-### Example: a line of a log
+### Example: a line of a log, and how long something took
 
 ```c
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <datetime_clock.h>
 
 int main(void) {
+  struct datetime_stopwatch stopwatch = datetime_start_stopwatch();
+  double sum = 0.0;
+  for (int i = 1; i <= 10000000; i++) {
+    sum += 1.0 / i;
+  }
+  double seconds = datetime_elapsed_seconds(&stopwatch);
   char now[DATETIME_NOW_SIZE];
   enum datetime_status status = datetime_write_now(now, sizeof(now));
-  if (status != DATETIME_OK) {
-    const char *reason = datetime_status_text(status);
-    fprintf(stderr, "Error: %s\n", reason);
+  if (status != DATETIME_OK || isnan(seconds)) {
+    fprintf(stderr, "Error: this computer has no clock.\n");
     return EXIT_FAILURE;
   }
-  printf("%s the program has started\n", now);
+  printf("%s the sum is %.6f, after %.3f seconds\n", now, sum, seconds);
   return EXIT_SUCCESS;
 }
 ```
 
-It prints the time of its start, in UTC:
+It prints the time in UTC, and the seconds that your computer needs:
 
 ```text
-2026-12-31 14:30:05 the program has started
+2026-12-31 14:30:05 the sum is 16.695311, after 0.021 seconds
 ```
 
 ### Compiling
@@ -247,6 +257,8 @@ The ones of [`include/datetime_clock.h`](include/datetime_clock.h):
 | Function | What it does |
 |---|---|
 | `enum datetime_status datetime_write_now(char *text_out, size_t size)` | writes the time now in UTC, such as `2026-12-31 14:30:05` |
+| `struct datetime_stopwatch datetime_start_stopwatch(void)` | starts a stopwatch, which no change of the computer's time disturbs |
+| `double datetime_elapsed_seconds(const struct datetime_stopwatch *stopwatch)` | the seconds since then; NaN for a stopwatch that nobody has started |
 
 [`include/datetime_status_codes.h`](include/datetime_status_codes.h) has every answer, and
 `datetime_status_text()`, which gives the sentence for one.
@@ -260,7 +272,7 @@ The library has five parts, one file each in `src/`:
 | `datetime_calendar.c` | which days and times there are: the leap years, and the length of each month |
 | `datetime_text.c` | a date and time as a text, and back: `datetime_parse()` and `datetime_format()` |
 | `datetime_days.c` | a date and time as minutes and as days since 1970-01-01, and back: `datetime_to_days()`, `datetime_from_days()`, and the functions for whole minutes |
-| `datetime_clock.c` | the time now |
+| `datetime_clock.c` | the time now, and the stopwatch |
 | `datetime_status_codes.c` | the sentence for each answer |
 
 This is the way of `datetime_parse()`:

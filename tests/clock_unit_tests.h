@@ -15,14 +15,14 @@
 
 /**
  * @file clock_unit_tests.h
- * @brief The tests of the time now.
+ * @brief The tests of the time now and of the stopwatch.
  */
 
 #ifndef CLOCK_UNIT_TESTS_H
 #define CLOCK_UNIT_TESTS_H
 
 /**
- * Write the time now, with a clock that the tests set and with the real one.
+ * Write the time now and measure one, with a clock that the tests set and with the real one.
  *
  * @return int
  *   EXIT_SUCCESS when every check passed, otherwise EXIT_FAILURE.
