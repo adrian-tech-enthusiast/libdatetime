@@ -150,6 +150,8 @@ int main(void) {
   int64_t minutes;
   enum datetime_status status = datetime_minutes_between(&start, &end, &minutes);
   if (status != DATETIME_OK) {
+    const char *reason = datetime_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   printf("%" PRId64 " hours lie between them.\n", minutes / 60);
@@ -179,11 +181,15 @@ int main(void) {
   struct datetime later;
   enum datetime_status status = datetime_add_minutes(&start, three_days, &later);
   if (status != DATETIME_OK) {
+    const char *reason = datetime_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   char text[DATETIME_TEXT_SIZE];
   status = datetime_format(&later, text, sizeof(text));
   if (status != DATETIME_OK) {
+    const char *reason = datetime_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   printf("Three days later: %s.\n", text);
