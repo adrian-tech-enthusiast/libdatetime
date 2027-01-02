@@ -68,7 +68,7 @@ that uses libdatetime doesn't need it:
 
 | Library | Version | What it does here |
 |---|---|---|
-| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.0.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.0.0) or later | tells whether a number is between two others |
+| [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.1](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.1) or later | tells whether a number is between two others |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest), and
 `.github/build.sh` fetches it.
@@ -77,12 +77,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the
 [releases page](https://github.com/adrian-tech-enthusiast/libdatetime/releases). These commands
-install version 2.0.0:
+install version 2.0.1:
 
 1. Download the library and its four headers:
 
    ```bash
-   VERSION=v2.0.0
+   VERSION=v2.0.1
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libdatetime/releases/download/$VERSION/libdatetime.so.2 -o /usr/local/lib/libdatetime.so.2
    sudo ln -sf libdatetime.so.2 /usr/local/lib/libdatetime.so
    for header in datetime datetime_status_codes datetime_clock datetime_logger; do
@@ -150,6 +150,8 @@ int main(void) {
   int64_t minutes;
   enum datetime_status status = datetime_minutes_between(&start, &end, &minutes);
   if (status != DATETIME_OK) {
+    const char *reason = datetime_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   printf("%" PRId64 " hours lie between them.\n", minutes / 60);
@@ -179,11 +181,15 @@ int main(void) {
   struct datetime later;
   enum datetime_status status = datetime_add_minutes(&start, three_days, &later);
   if (status != DATETIME_OK) {
+    const char *reason = datetime_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   char text[DATETIME_TEXT_SIZE];
   status = datetime_format(&later, text, sizeof(text));
   if (status != DATETIME_OK) {
+    const char *reason = datetime_status_text(status);
+    fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
   printf("Three days later: %s.\n", text);
